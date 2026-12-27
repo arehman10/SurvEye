@@ -64,6 +64,14 @@ surveye using "questionnaire.html", ///
 
 Readers can then select a region or sector to update the results.
 
+### Choose a theme
+
+`theme()` changes the look, never the estimates. The default is `editorial`; the others are `worldbank`, `clean`, `forest`, `dark`, and `capital`. `theme(capital)` starts with little: a title and up to six key figures, teal on a sand page. A click on a figure compares it across regions or other groups; everything else, from the short lists of what stands out to the sections with all questions, stays closed until the reader opens it. Give the figures short names with `tablelabels()`. Add `logo("your_logo.png")` to show your logo above the title. [How the numbers are made](docs/capital-theme-methods.md).
+
+![The Capital theme: four key figures, one of them opened to compare the regions, and closed rows below](docs/screenshots/capital.png)
+
+*Invented data, not survey findings.*
+
 ## Privacy and offline use
 
 **The dashboard contains data, not just pictures.** SurvEye processes data locally and does not upload survey responses. However, the HTML embeds selected data and may include precise GPS coordinates. Store and share it with the same care as the source dataset.

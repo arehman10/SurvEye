@@ -1,6 +1,8 @@
 package org.worldbank.surveye;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -8,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -23,15 +26,34 @@ import java.util.regex.Pattern;
 public final class AppearancePlugin {
     private static final String STYLE_ID = "surveye-appearance-overrides";
     private static final String SCRIPT_ID = "surveye-appearance-motion";
+    private static final String THEME_SCRIPT_ID = "surveye-appearance-theme";
     private static final Pattern SURVEYE_ATTRIBUTE = Pattern.compile(
             "\\sdata-surveye-(?:finish|background|typography|corners|shadow|motion|page-width)=\\\"[^\\\"]*\\\"",
             Pattern.CASE_INSENSITIVE);
-    private static final Set<String> THEMES = set("editorial", "worldbank", "clean", "forest", "dark");
+    private static final Set<String> THEMES = set("editorial", "worldbank", "clean", "forest", "dark", "capital");
     private static final Set<String> BACKGROUNDS = set("auto", "glow", "paper", "plain");
     private static final Set<String> TYPOGRAPHY = set("auto", "editorial", "modern", "system");
     private static final Set<String> CORNERS = set("auto", "rounded", "soft", "square");
     private static final Set<String> SHADOWS = set("auto", "soft", "lifted", "none");
     private static final Set<String> MOTIONS = set("none", "subtle", "reveal");
+
+    // Capital is the one theme with files of its own: a style sheet, two scripts
+    // and a typeface, in src/resources/themes/ and from there in the jar.
+    private static final String CAPITAL = "capital";
+    private static final String THEME_FOLDER = "/resources/themes/";
+    // In capital.css this word stands for "the page, when Capital is its theme".
+    private static final String THEME_WORD = "@theme";
+    // Which letters each of the two Open Sans files holds. A browser uses the
+    // second file only for a page with, say, Turkish or Polish letters.
+    private static final String OPEN_SANS_LATIN =
+            "U+0,U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,"
+            + "U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215,"
+            + "U+FEFF,U+FFFD";
+    private static final String OPEN_SANS_LATIN_EXT =
+            "U+100-130,U+132-151,U+154-17F,U+192,U+1A0-1A1,U+1AF-1B0,U+1EA-1ED,U+1F0,U+1FA-1FF,"
+            + "U+218-21B,U+237,U+259,U+2BC,U+2C7,U+2C9,U+2DD,U+2F3,U+300-301,U+303-304,U+308-309,"
+            + "U+323,U+1E00-1E01,U+1E3E-1E3F,U+1E80-1E85,U+1E9E,U+1EF2-1EF9,U+2020,U+20A3-20A4,"
+            + "U+20A7,U+20AA-20AB,U+2113";
 
     private AppearancePlugin() {}
 
@@ -72,28 +94,39 @@ public final class AppearancePlugin {
         String html = new String(Files.readAllBytes(output), StandardCharsets.UTF_8);
         html = removeTaggedBlock(html, "style", STYLE_ID);
         html = removeTaggedBlock(html, "script", SCRIPT_ID);
+        html = removeTaggedBlock(html, "script", THEME_SCRIPT_ID);
         html = addBodyAttributes(html, theme, background, typography, corners, shadow, motion, pageWidth);
 
         String css = buildCss(theme, pageWidth);
-        int headClose = indexOfIgnoreCase(html, "</head>");
+        int headClose = findTag(html, "</head>", theme);
         if (headClose < 0) throw new IllegalArgumentException("dashboard HTML has no </head> tag");
         String style = "\n<style id=\"" + STYLE_ID + "\">\n" + css + "\n</style>\n";
         html = html.substring(0, headClose) + style + html.substring(headClose);
 
-        if (!"none".equals(motion)) {
-            int bodyClose = indexOfIgnoreCase(html, "</body>");
+        // The theme arranges the page first; the entrance motion then finds
+        // every card in its final place.
+        String scripts = "";
+        if (CAPITAL.equals(theme)) scripts += scriptBlock(THEME_SCRIPT_ID, capitalScript());
+        if (!"none".equals(motion)) scripts += scriptBlock(SCRIPT_ID, motionScript());
+        if (!scripts.isEmpty()) {
+            int bodyClose = findTag(html, "</body>", theme);
             if (bodyClose < 0) throw new IllegalArgumentException("dashboard HTML has no </body> tag");
-            String script = "\n<script id=\"" + SCRIPT_ID + "\">\n" + motionScript() + "\n</script>\n";
-            html = html.substring(0, bodyClose) + script + html.substring(bodyClose);
+            html = html.substring(0, bodyClose) + scripts + html.substring(bodyClose);
         }
 
         writeAtomic(output, html);
     }
 
-    private static String buildCss(String theme, int pageWidth) {
+    private static String buildCss(String theme, int pageWidth) throws IOException {
         StringBuilder css = new StringBuilder(12000);
-        css.append("/* SurvEye finish layer: presentation only; data and calculations are unchanged. */\n")
-                .append(".brandbar,.topline{display:none!important}\n");
+        css.append("/* SurvEye finish layer: presentation only; data and calculations are unchanged. */\n");
+        if (CAPITAL.equals(theme)) {
+            // The bar above the header stays when logo() put a picture in it.
+            css.append(".topline{display:none!important}\n")
+                    .append(".brandbar:not(:has(img)){display:none!important}\n");
+        } else {
+            css.append(".brandbar,.topline{display:none!important}\n");
+        }
         if ("editorial".equals(theme)) {
             css.append("body[data-surveye-finish=\"editorial\"]:not([data-theme=\"dark\"]){\n")
                     .append("  --navy:#002244;--blue:#0071bc;--cyan:#009fda;--gold:#fdb714;--green:#14866d;\n")
@@ -145,7 +178,68 @@ public final class AppearancePlugin {
                 .append("@media (hover:hover){body[data-surveye-finish=\"editorial\"]:not([data-surveye-motion=\"none\"]) .panel{transition:transform .2s ease,box-shadow .2s ease}body[data-surveye-finish=\"editorial\"]:not([data-surveye-motion=\"none\"]) .panel:hover{transform:translateY(-2px);box-shadow:0 2px 5px rgba(0,34,68,.05),0 14px 34px rgba(0,34,68,.09)}}\n")
                 .append("@media (prefers-reduced-motion:reduce){body .surveye-reveal{opacity:1!important;transform:none!important;transition:none!important}body .panel{transition:none!important}}\n")
                 .append("@media(max-width:600px){body[data-surveye-finish=\"editorial\"] .hero{padding-top:34px}body[data-surveye-finish=\"editorial\"] .panel{padding:14px}body[data-surveye-page-width] .wrap{padding-inline:16px}}\n");
+        // Last, so that where both speak about the same thing the theme decides.
+        if (CAPITAL.equals(theme)) css.append(capitalCss());
         return css.toString();
+    }
+
+    // ---- Capital: style sheet, scripts and typeface from the jar ------------
+
+    private static String capitalCss() throws IOException {
+        String css = "/* Typeface: Open Sans.\n" + themeText("OPEN-SANS-LICENSE.txt") + "*/\n"
+                + openSans("open-sans-latin-wght-normal.woff2", OPEN_SANS_LATIN)
+                + openSans("open-sans-latin-ext-wght-normal.woff2", OPEN_SANS_LATIN_EXT)
+                + themeText("capital.css").replace(THEME_WORD, "body[data-surveye-finish=\"" + CAPITAL + "\"]");
+        // "</style" inside the style sheet would end it early; "<\/style" means the same.
+        return css.replaceAll("(?i)</(?=style)", "<\\\\/");
+    }
+
+    /** One typeface file, written into the page so that nothing is downloaded. */
+    private static String openSans(String file, String letters) throws IOException {
+        return "@font-face{font-family:\"Open Sans\";font-style:normal;font-weight:300 800;font-display:swap;"
+                + "unicode-range:" + letters + ";src:url(data:font/woff2;base64,"
+                + Base64.getEncoder().encodeToString(themeFile(file)) + ") format(\"woff2\")}\n";
+    }
+
+    private static String capitalScript() throws IOException {
+        return themeText("theme-kit.js") + "\n" + themeText("capital.js");
+    }
+
+    private static String themeText(String file) throws IOException {
+        return new String(themeFile(file), StandardCharsets.UTF_8);
+    }
+
+    private static byte[] themeFile(String file) throws IOException {
+        InputStream in = AppearancePlugin.class.getResourceAsStream(THEME_FOLDER + file);
+        if (in == null) {
+            throw new IOException("the SurvEye jar has no " + THEME_FOLDER.substring(1) + file
+                    + ", which theme(" + CAPITAL + ") needs; reinstall the complete package");
+        }
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16384];
+            int n;
+            while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
+            return out.toByteArray();
+        } finally {
+            in.close();
+        }
+    }
+
+    // ---- Scripts ------------------------------------------------------------
+
+    private static String scriptBlock(String id, String script) {
+        return "\n<script id=\"" + id + "\">\n" + safeScript(script) + "\n</script>\n";
+    }
+
+    /**
+     * Inside a page, "</script" ends a script wherever it stands, even in a
+     * text, and "<!--" changes how the browser looks for that end. Writing the
+     * "<" as \x3C hides both from the browser's HTML reader; to JavaScript the
+     * text is the same.
+     */
+    private static String safeScript(String script) {
+        return script.replaceAll("(?i)<(?=/script|!--)", "\\\\x3C");
     }
 
     private static String motionScript() {
@@ -163,7 +257,7 @@ public final class AppearancePlugin {
 
     private static String addBodyAttributes(String html, String theme, String background,
             String typography, String corners, String shadow, String motion, int pageWidth) {
-        int bodyStart = indexOfIgnoreCase(html, "<body");
+        int bodyStart = findTag(html, "<body", theme);
         if (bodyStart < 0) throw new IllegalArgumentException("dashboard HTML has no <body> tag");
         int bodyEnd = html.indexOf('>', bodyStart);
         if (bodyEnd < 0) throw new IllegalArgumentException("dashboard HTML has an incomplete <body> tag");
@@ -219,6 +313,24 @@ public final class AppearancePlugin {
             throw new IllegalArgumentException(label + " has an unsupported value: " + normalized);
         }
         return normalized;
+    }
+
+    /**
+     * Where a tag starts in the page, or -1.
+     *
+     * The five older themes keep the search they have always used, because
+     * their dashboards must come out exactly as before. That search reads a
+     * lower-case copy of the page, and one letter, the Turkish capital I with a
+     * dot, becomes two characters there: each one in front of the tag moves the
+     * answer by one. Capital reads the page itself, so it is right for Turkish
+     * text too.
+     */
+    private static int findTag(String html, String tag, String theme) {
+        if (!CAPITAL.equals(theme)) return indexOfIgnoreCase(html, tag);
+        for (int i = 0; i <= html.length() - tag.length(); i++) {
+            if (html.regionMatches(true, i, tag, 0, tag.length())) return i;
+        }
+        return -1;
     }
 
     private static int indexOfIgnoreCase(String value, String needle) {

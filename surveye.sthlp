@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.3.5  09nov2026}{...}
+{* *! version 2.4.0  27dec2026}{...}
 {viewerjumpto "Quick start" "surveye##quickstart"}{...}
 {viewerjumpto "Syntax" "surveye##syntax"}{...}
 {viewerjumpto "Description and requirements" "surveye##description"}{...}
@@ -449,7 +449,8 @@ combined redundantly with {opt continuous()}; it conflicts with
 {phang}
 {opt maxcategories(#)} sets the maximum categories for filters and categorical
 figures.  The default is 12; allowed values are 2 through 200.  Compact mode
-shows at most seven displayed levels.  Less frequent levels are combined as
+shows at most seven displayed levels ({cmd:theme(capital)}: as many as this
+option allows).  Less frequent levels are combined as
 {it:Other}, while percentages continue to use the full valid denominator.
 This option does not limit {opt discrete()} or continuous numeric distributions.{p_end}
 
@@ -778,13 +779,61 @@ follows World Bank task-attribution practice and prints with the dashboard.{p_en
 
 {phang}
 {opt theme(name)} selects the overall finish. Accepted values are {cmd:editorial},
-{cmd:worldbank}, {cmd:clean}, {cmd:forest}, and {cmd:dark}.
+{cmd:worldbank}, {cmd:clean}, {cmd:forest}, {cmd:dark}, and {cmd:capital}.
 The default is {cmd:editorial}: a warm paper canvas, subtle cyan/gold glow,
 World Bank role colors, serif heading hierarchy, rounded cards, shallow shadows,
 and reduced-motion-safe subtle entrance transitions.  The preset is entirely
 survey-agnostic and does not change questions, calculations, filters, or chart
 selection.  Explicit {cmd:worldbank}, {cmd:clean}, {cmd:forest}, and {cmd:dark}
 use their own base appearance unless an individual layer below is overridden.{p_end}
+
+{phang}
+{cmd:theme(capital)} starts with little on the screen: a dark teal strip with the
+title, and up to six key figures on a sand page.  Each figure names its lowest
+and its highest group; a click opens the comparison of the groups, up to twelve,
+with the number of answers in each.  The short lists, the table, the map, and every section stay closed until the reader opens
+them.  The groups start with the {opt tableby()} variable if it has two to six groups,
+otherwise with the first {opt filters()} variable that has two to six.  Where
+there is more than one such variable, the reader changes the groups of the whole
+page under {bf:Compare by}.  Where groups stand side by side in one chart, the six
+largest are shown.{p_end}
+
+{pmore}
+A key figure prints the question.  If the same variable is in {opt tablevars()}
+with a name in {opt tablelabels()}, that shorter name is printed instead, as long
+as the table column shows the same statistic: the median of a number question, or
+the yes share of a yes/no question.  Write the name so that it is true of one
+interview: {it:45% Has a woman owner} is right, {it:45% Women among owners} would
+be read as a share of the owners.{p_end}
+
+{pmore}
+{bf:What stands out} holds three short lists.  {bf:Highest yes shares} and
+{bf:Widest gaps between groups} use only yes/no questions that at least nine in
+ten of all interviews answered, and the gaps only groups with at least 30
+answers (30 effective answers with weights).  Gaps are observed differences; they
+are not tested statistically, and gaps between small groups often arise by chance.
+{bf:Fewest answers} lists the questions with the fewest valid answers among the
+interviews shown, unweighted.  It does not say why there are few: the data cannot
+tell a skipped question from a refused one.{p_end}
+
+{pmore}
+When a few very large values stretch a numeric chart, the axis stops at a round
+number just above the 95th percentile and one striped last bar, such as
+{it:2.5M or more}, counts all interviews from there on.  Means, medians, and the
+Stats view still use every value.  Bar charts show up to {opt maxcategories()}
+categories, also in the compact layout, unless {opt ci} is specified.{p_end}
+
+{phang}
+The options below also adjust {cmd:theme(capital)}.  {cmd:background(glow)} adds a
+faint teal and amber light to its page and {cmd:background(plain)} makes the page
+white; {cmd:paper} is its usual page.  {cmd:typography(editorial)} sets headings and
+key figures in a serif face, {cmd:modern} sets them in Inter or a similar face on
+the reader's computer, and {cmd:system} uses that computer's own face throughout.
+{cmd:corners(rounded)}, {cmd:corners(square)}, {cmd:shadow(lifted)}, and
+{cmd:shadow(none)} change its cards; {cmd:soft} is its usual look for both.
+{cmd:motion(subtle)} and {cmd:motion(reveal)} let the cards appear as the reader
+scrolls.  Its usual width is 1,392 pixels, and a {opt pagewidth()} below 1,240
+counts as 1,240.{p_end}
 
 {phang}
 {opt background(auto|glow|paper|plain)} controls the page canvas.  The default is {cmd:auto} for non-editorial themes, which leaves
@@ -826,7 +875,9 @@ larger figures, and an initially open map.  Meanings and denominators do not
 change.{p_end}
 
 {phang}
-{opt logo(filename)} embeds a local PNG, JPEG, GIF, or SVG logo.{p_end}
+{opt logo(filename)} embeds a local PNG, JPEG, GIF, or SVG logo.
+{cmd:theme(capital)} shows it in a white bar above the title; the other themes
+embed the picture but do not show it.{p_end}
 
 {phang}
 {opt note(text)}, {opt source(text)}, and {opt disclaimer(text)} add context.
@@ -968,7 +1019,7 @@ the top; a progress bar under the top bar shows reading position; pressing
 {title:Examples}
 
 {pstd}
-{bf:Recipes 1-18 use placeholder filenames and survey variables.} Replace them
+{bf:Recipes 1-19 use placeholder filenames and survey variables.} Replace them
 with names in your questionnaire and data. Each build recipe assumes you have
 loaded the matching dataset; they are alternatives, not a required sequence.
 {opt replace} overwrites the named output, and {opt open} asks the browser to
@@ -1108,7 +1159,13 @@ turn it off to recalculate the displayed results without weights.{p_end}
 {p 8 8 2}{cmd:surveye demo using "siNhl Global_informal2026.html", ///}{p_end}
 {p 12 12 2}{cmd:saving("sinhala_preview.html") n(250) seed(42) theme(clean) replace open}{p_end}
 
-{pstd}{bf:19. Run the bundled synthetic example from the source checkout}{p_end}
+{pstd}{bf:19. Use the Capital theme, with key figures compared by region or sector}{p_end}
+
+{p 8 8 2}{cmd:surveye using "questionnaire.html", saving("capital.html") ///}{p_end}
+{p 12 12 2}{cmd:theme(capital) filters(region sector) highlights(employment sales) ///}{p_end}
+{p 12 12 2}{cmd:logo("our_logo.png") replace open}{p_end}
+
+{pstd}{bf:20. Run the bundled synthetic example from the source checkout}{p_end}
 
 {pstd}
 This recipe requires the source repository's {cmd:tests} directory; those
