@@ -6,8 +6,9 @@
  *
  *   node tests/test_capital_browser.js path/to/dashboard.html
  *
- * It opens the page, chooses groups, copies the link, changes charts in the
- * customise window, searches, goes through the page with the keyboard, makes the
+ * It opens the page, opens a key figure and the closed rows, chooses groups,
+ * copies the link, changes charts in the customise window, searches, goes
+ * through the page with the keyboard, makes the
  * window as narrow as a phone, switches to dark, prints, saves pictures of
  * charts, and breaks the theme's script to see that the plain page still works.
  * The numbers are not checked here; test_capital_numbers.js does that.
@@ -85,6 +86,11 @@ function rest(page, quiet = 250) {
   }), quiet);
 }
 const openSections = page => page.evaluate(() => document.querySelectorAll("details.story").forEach(s => { s.open = true; }));
+/* The page starts with its rows closed. This opens the first key figure that can be opened, and the rows that are no sections. */
+const openRest = page => page.evaluate(() => {
+  document.querySelectorAll("details.cp-fold").forEach(d => { d.open = true; });
+  const figure = document.querySelector("button.cp-fig"); if (figure && figure.getAttribute("aria-expanded") !== "true") figure.click();
+});
 
 /* ------------------------------------------------------------------ */
 
@@ -95,7 +101,9 @@ async function opening() {
   check("asks nothing from the network, apart from the background of an open map", !said.requests.length, said.requests.slice(0, 3).join(" "));
   const seen = await page.evaluate(() => ({ title: !!document.querySelector(".topbar .hero h1"), bar: !!document.querySelector(".cp-bar"), look: document.body.hasAttribute("data-cp-ready"), sections: document.querySelectorAll("details.story").length }));
   check("the title stands in the band and the bar with the sections below it", seen.title && seen.bar && seen.look && seen.sections > 0, JSON.stringify(seen));
-  await openSections(page); await rest(page);
+  const start = await page.evaluate(() => ({ sections: document.querySelectorAll("details.story").length, open: document.querySelectorAll("details.story[open],details.cp-fold[open]").length, figure: !!document.querySelector(".cp-one:not([hidden])"), drawn: [...document.querySelectorAll("canvas.chart")].filter(c => window.Chart.getChart(c)).length }));
+  check("starts with the figures only: every row closed (a single section is open)", start.open === (start.sections > 1 ? 0 : 1) && !start.figure && (start.sections < 2 || !start.drawn), JSON.stringify(start));
+  await openSections(page); await openRest(page); await rest(page);
   const charts = await page.evaluate(async () => {   // scrolled through like a reader does; each chart is drawn when it comes into view
     const all = [...document.querySelectorAll("canvas.chart")].slice(0, 40), blank = [];
     for (const canvas of all) {
@@ -107,17 +115,57 @@ async function opening() {
     return { all: all.length, blank };
   });
   check(`the first ${charts.all} charts are drawn as they come into view`, charts.all > 0 && !charts.blank.length, charts.blank.join(" "));
-  check("still no error after all sections were opened", !said.errors.length && !said.warnings.length, [...said.errors, ...said.warnings].slice(0, 3).join(" | "));
+  check("still no error after everything was opened", !said.errors.length && !said.warnings.length, [...said.errors, ...said.warnings].slice(0, 3).join(" | "));
   await page.context().close();
 }
 
-/* "Compare by" stands in the band and again above the widest gaps. One choice, two places. */
+/* The key figures: a click opens the comparison of the groups, one figure at a time. The list of sections leads to each. */
+async function figures() {
+  const page = await open(file), count = await page.evaluate(() => document.querySelectorAll("button.cp-fig").length);
+  if (!count) skip("opening a key figure", "the page has no figure that can be compared");
+  else {
+    const state = () => page.evaluate(() => ({ open: [...document.querySelectorAll("button.cp-fig")].map((b, i) => (b.getAttribute("aria-expanded") === "true" ? i : -1)).filter(i => i >= 0).join(), shown: !!document.querySelector(".cp-one:not([hidden])"), title: document.querySelector("#cp-one-title").textContent, says: document.querySelector(".cp-bars").checkVisibility() || document.querySelector(".cp-none").checkVisibility(), names: [...document.querySelectorAll("button.cp-fig .highlight-label")].map(e => e.textContent) }));
+    const wrong = [];
+    for (let i = 0; i < count; i++) {
+      await page.locator("button.cp-fig").nth(i).click(); await rest(page, 80);
+      const now = await state();
+      if (now.open !== String(i) || !now.shown || !now.says || now.title !== now.names[i]) wrong.push(`figure ${i + 1}: open ${now.open}, title "${now.title}"`);
+    }
+    await page.locator("button.cp-fig").nth(count - 1).click(); await rest(page, 80);
+    const end = await state();
+    check(`${count} key figures open one at a time, and a second click closes`, !wrong.length && end.open === "" && !end.shown, wrong.slice(0, 3).join(" | ") || JSON.stringify(end));
+  }
+  const names = await page.evaluate(() => ({ tabs: [...document.querySelectorAll("#section-nav a")].map(a => (a.title || a.textContent).trim()), menu: [...document.querySelectorAll("#cp-sections a")].map(a => a.textContent.trim()) }));
+  check("the list of sections has every section by its full name", names.menu.length > 0 && names.menu.join("|") === names.tabs.join("|"), `${names.menu.length} of ${names.tabs.length}`);
+  await page.click(".cp-more"); await page.locator("#cp-sections a").last().click(); await page.waitForTimeout(700); await rest(page);
+  const there = await page.evaluate(() => { const all = [...document.querySelectorAll("details.story")], last = all[all.length - 1], r = last.getBoundingClientRect(); return { open: last.open, closed: document.querySelector("#cp-sections").hidden, seen: r.top < innerHeight && r.bottom > 0 }; });
+  check("a name in that list opens the section, goes there and closes the list", there.open && there.closed && there.seen, JSON.stringify(there));
+  const id = await page.evaluate(() => document.querySelector("details.story").id), direct = await open(file, { hash: "#" + id });
+  check("a link to a section opens that section", await direct.evaluate(i => document.getElementById(i).open, id));
+  await direct.context().close();
+  /* in a low and narrow window too: every name can be reached, the filters make room, and the list closes when the keyboard leaves it */
+  await page.setViewportSize({ width: 390, height: 560 }); await page.evaluate(() => window.scrollTo(0, 0)); await rest(page);
+  await page.click("#controls-toggle"); await page.click(".cp-more"); await rest(page, 80);
+  const list = await page.evaluate(() => {
+    const menu = document.querySelector("#cp-sections"), names = [...menu.querySelectorAll("a")], inside = [], box = menu.getBoundingClientRect();
+    names.forEach(a => { menu.scrollTop = a.offsetTop - 40; const r = a.getBoundingClientRect(); if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > Math.min(box.bottom, innerHeight) + 1) inside.push(a.textContent); });
+    names[names.length - 1].focus();
+    return { lost: inside, wide: menu.scrollWidth > menu.clientWidth + 1, filters: document.querySelector("#controls-toggle").getAttribute("aria-expanded") };
+  });
+  await page.keyboard.press("Tab"); const left = await page.evaluate(() => document.querySelector("#cp-sections").hidden);
+  check("on a small phone every name in the list of sections can be reached", !list.lost.length && !list.wide, `${list.lost.slice(0, 3).join(" | ")}${list.wide ? "; it goes on sideways" : ""}`);
+  check("the list takes the place of the filters, and closes when the keyboard leaves it", list.filters === "false" && left, `filters open: ${list.filters}, list closed: ${left}`);
+  check("figures and list cause no error", !page.said.errors.length && !page.said.warnings.length, [...page.said.errors, ...page.said.warnings].slice(0, 3).join(" | "));
+  await page.context().close();
+}
+
+/* "Compare by" stands beside an opened figure and again above the widest gaps. One choice, two places. */
 async function groups() {
-  const page = await open(file);
+  const page = await open(file); await openRest(page); await rest(page, 120);
   const read = () => page.evaluate(() => {
-    const menus = [".cp-by", ".gl-pick"].map(sel => document.querySelector(sel)), by = (menus[0] || menus[1] || {}).value;
-    return { stand: menus.map(m => m && m.value), offers: menus.filter(Boolean).map(m => [...m.options].map(o => o.value).join()), names: [...document.querySelectorAll(".cp-keyrow .cp-place")].map(n => n.textContent.trim()).join(),
-      wanted: by && window.SurvEyeKit.groups(by).list.map(g => g.label).join(), split: [...document.querySelectorAll(".cp-board-tools .cp-switch")].map(n => n.textContent.trim().toLowerCase()), label: by && window.SurvEyeKit.labelOf(by).toLowerCase(), key: !!document.querySelector(".cp-keyrow") };
+    const menus = [".cp-by", ".gl-pick"].map(sel => document.querySelector(sel)), by = (menus[0] || menus[1] || {}).value, bars = document.querySelector(".cp-bars");
+    return { stand: menus.map(m => m && m.value), offers: menus.filter(Boolean).map(m => [...m.options].map(o => o.value).join()), names: [...document.querySelectorAll(".cp-bars .cp-place")].map(n => n.textContent.trim()).join(),
+      wanted: by && window.SurvEyeKit.groups(by, 12).list.map(g => g.label).join(), split: [...document.querySelectorAll(".cp-board-tools .cp-switch")].map(n => n.textContent.trim().toLowerCase()), label: by && window.SurvEyeKit.labelOf(by).toLowerCase(), bars: !!bars && bars.checkVisibility() };
   });
   const start = await read();
   if (!start.offers.length) skip("compare by", "the page has fewer than two variables to compare by");
@@ -128,24 +176,39 @@ async function groups() {
       const menu = menus[i % menus.length];
       await page.selectOption(menu, v); await rest(page, 120);
       const now = await read();
-      if (now.stand.some(x => x !== null && x !== v)) wrong.push(`${v} chosen in ${menu}: the band says ${now.stand[0]}, the gaps say ${now.stand[1]}`);
-      if (now.key && now.names !== now.wanted) wrong.push(`${v}: the names above the bars are ${now.names}`);
+      if (now.stand.some(x => x !== null && x !== v)) wrong.push(`${v} chosen in ${menu}: the figure says ${now.stand[0]}, the gaps say ${now.stand[1]}`);
+      if (now.bars && now.names !== now.wanted) wrong.push(`${v}: the names beside the bars are ${now.names}`);
       if (now.split.some(t => !t.includes(now.label))) wrong.push(`${v}: the switch says "${now.split[0]}"`);
     }
-    check("a choice of groups reaches the band, the gaps and the switches in the sections", !wrong.length, wrong.slice(0, 3).join(" | "));
+    check("a choice of groups reaches the opened figure, the gaps and the switches in the sections", !wrong.length, wrong.slice(0, 3).join(" | "));
+    /* "Split by": the dots of two groups stand apart, unless four or more groups are at the same place */
+    const covered = await page.evaluate(async () => {
+      const button = document.querySelector(".cp-board-tools .cp-switch"); if (!button) return null;
+      document.querySelectorAll("details.story").forEach(s => { s.open = true; }); button.click(); await new Promise(r => setTimeout(r, 900));
+      const out = [];
+      document.querySelectorAll(".cp-dots").forEach(box => { const dots = [...box.children].map(d => { const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: d.title }; });
+        dots.forEach((a, i) => dots.slice(i + 1).forEach(b => { if (Math.hypot(a.x - b.x, a.y - b.y) < 6 && dots.filter(d => Math.abs(d.x - a.x) < 10).length < 4) out.push(`${a.name} on ${b.name}`); })); });
+      button.click(); return out;
+    });
+    if (!covered) skip("the dots of the groups", "the page has no yes/no questions to split"); else check("split by group: no dot covers another where up to three stand together", !covered.length, covered.slice(0, 3).join(" | "));
     check("choosing groups causes no error", !page.said.errors.length && !page.said.warnings.length, [...page.said.errors, ...page.said.warnings].slice(0, 3).join(" | "));
   }
   await page.context().close();
 }
 
-/* The band while groups change: the menu stays where it is, a copied link keeps the choice, and gold means one thing. */
-async function band() {
+/* The opened figure while groups change: the menu stays where it is, and a copied link keeps the choice. */
+async function choice() {
   const page = await open(file), menu = await page.$(".cp-by");
-  if (!menu) skip("the menu of groups in the band", "the page has fewer than two variables to compare by");
+  if (!menu) skip("the menu of groups beside an opened figure", "the page has fewer than two variables to compare by");
   else {
+    await openRest(page); await rest(page, 120);
     const [started, ...names] = await menu.evaluate(m => [m.value, ...[...m.options].map(o => o.value)]), at = [];
-    for (const v of names) { await page.selectOption(".cp-by", v); await rest(page, 120); at.push(await menu.evaluate(m => Math.round(m.getBoundingClientRect().top + scrollY))); }
-    check("the menu of groups stays in its place when the groups change", new Set(at).size === 1, at.join(" "));
+    for (const v of names) { await page.selectOption(".cp-by", v); await rest(page, 120); at.push(await menu.evaluate(m => {
+      /* the line on a card can need more or less room; that, and nothing else, may move what is below the cards */
+      const rows = {}; document.querySelectorAll(".cp-figures>*").forEach(card => { const words = [...card.querySelectorAll(".highlight-label,.highlight-detail,.cp-line")].reduce((sum, e) => sum + e.getBoundingClientRect().height, 0), top = card.offsetTop; rows[top] = Math.max(rows[top] || 0, words); });
+      return Math.round(m.getBoundingClientRect().top + scrollY - Object.values(rows).reduce((a, b) => a + b, 0));
+    })); }
+    check("the menu of groups stays in its place when the groups change, apart from the words on the cards", Math.max(...at) - Math.min(...at) <= 4, at.join(" "));
     /* the choice travels in the link, together with the filters */
     await page.selectOption(".cp-by", names.find(v => v !== started)); await page.evaluate(() => { const chip = window.someChip(); if (chip) chip.click(); }); await rest(page); await page.waitForTimeout(400);
     const state = p => p.evaluate(() => [document.querySelector(".cp-by").value, document.querySelector("[data-matched]").textContent].join(", ")), mine = await state(page), hash = await page.evaluate(() => location.hash);
@@ -155,19 +218,42 @@ async function band() {
   }
   await page.context().close();
 
-  /* with a filter on: every open section that draws gold lines says what they are */
-  const filtered = await open(file, { width: 1240 });
-  if (!(await filtered.evaluate(() => !!window.someChip()))) skip("the key to the gold line", "the page has no filter with two answers");
+  /* a click on the name of a group filters; the keyboard stays on that name although the page is painted again */
+  const names = await open(file); await openRest(names); await rest(names, 120);
+  for (const [where, box] of [["an opened figure", ".cp-bars"], ["the table", "#summary-profile-table"]]) {
+    const name = names.locator(`${box} button.cp-place`).nth(1);
+    if (!(await name.count())) { skip(`the names in ${where}`, "none of them is a filter"); continue; }
+    const key = await name.evaluate(b => b.dataset.key), stay = [];
+    for (let i = 0; i < 2; i++) { await names.focus(`${box} button.cp-place[data-key=${JSON.stringify(key)}]`); await names.keyboard.press("Enter"); await rest(names); stay.push(await names.evaluate(b => { const e = document.activeElement; return `${!!e.closest(b)} ${e.dataset.key} ${e.getAttribute("aria-pressed")}`; }, box)); }
+    check(`a name in ${where} sets and clears a filter and keeps the keyboard`, stay.join() === `true ${key} true,true ${key} false`, stay.join());
+  }
+  /* a figure shows the twelve largest groups and those that are filtered to. Taking that filter off removes the row; the keyboard goes to the card */
+  const small = await names.evaluate(() => {
+    const K = window.SurvEyeKit, menu = document.querySelector(".cp-by"), by = menu && [...menu.options].map(o => o.value).find(v => K.groups(v, 12).hidden); if (!by) return null;
+    menu.value = by; menu.dispatchEvent(new Event("change", { bubbles: true })); const shown = K.groups(by, 12).list.map(g => g.key), other = K.composition(by).map(g => g.key).find(k => !shown.includes(k));
+    window.SurvEyeDashboard.setFilters({ [by]: [other] }); return other;
+  });
+  await rest(names);
+  if (small === null) skip("a group beyond the twelve largest", "no variable has that many groups");
   else {
-    await openSections(filtered); await filtered.evaluate(() => window.someChip().click()); await rest(filtered);
+    const row = `.cp-bars button.cp-place[data-key=${JSON.stringify(small)}]`, there = await names.locator(row).count(); if (there) { await names.focus(row); await names.keyboard.press("Enter"); await rest(names); }
+    const now = await names.evaluate(sel => ({ row: !!document.querySelector(sel), at: (document.activeElement.getAttribute("class") || document.activeElement.tagName) }), row);
+    check("a group beyond the twelve largest: its row goes with the filter, the keyboard goes to the card", there === 1 && !now.row && /cp-fig/.test(now.at), JSON.stringify([there, now]));
+  }
+  await names.context().close();
+
+  /* with a filter on: every open section that draws a thin line for all interviews says what it is */
+  const filtered = await open(file, { width: 1240 });
+  if (!(await filtered.evaluate(() => !!window.someChip()))) skip("the key to the thin line", "the page has no filter with two answers");
+  else {
+    await openSections(filtered); await openRest(filtered); await filtered.evaluate(() => window.someChip().click()); await rest(filtered);
     const seen = await filtered.evaluate(() => {
-      const visible = e => e.checkVisibility({ visibilityProperty: true }) && e.getClientRects().length > 0, was = document.querySelector(".cp-was:not([hidden])"), ink = was ? getComputedStyle(was).color.match(/\d+/g).map(Number) : [0, 0, 0];
-      return { silent: [...document.querySelectorAll("details.story")].filter(s => s.querySelector('canvas[data-kind="bar"],canvas[data-kind="multibar"],.panel[data-row="yesno"]') && ![...s.querySelectorAll(".cp-gold")].some(visible)).map(s => s.id), same: ink[0] > ink[2] + 60,          // more red than blue: a yellow
-        other: [document.querySelector(".cp-by"), document.querySelector(".cp-all")].every(Boolean) ? [window.someChip().dataset.filter !== document.querySelector(".cp-by").value, document.querySelector(".cp-all").textContent] : null };
+      const visible = e => e.checkVisibility({ visibilityProperty: true }) && e.getClientRects().length > 0, by = document.querySelector(".cp-by"), all = document.querySelector(".cp-bars .cp-all");
+      return { silent: [...document.querySelectorAll("details.story")].filter(s => s.querySelector('canvas[data-kind="bar"],canvas[data-kind="multibar"],.panel[data-row="yesno"]') && ![...s.querySelectorAll(".cp-thin")].some(visible)).map(s => s.id),
+        other: by && all ? [window.someChip().dataset.filter !== by.value, all.textContent] : null };
     });
-    check("each section with gold lines explains them", !seen.silent.length, seen.silent.join(" "));
-    check("the words for all interviews in the band do not have the colour of the gold line", !seen.same);
-    if (seen.other && (await filtered.evaluate(() => (CONFIG.locale || "en").startsWith("en")))) check("the key in the band says whether other filters are on", /other filters/.test(seen.other[1]) === seen.other[0], seen.other.join(", "));
+    check("each section with thin lines explains them", !seen.silent.length, seen.silent.join(" "));
+    if (seen.other && (await filtered.evaluate(() => (CONFIG.locale || "en").startsWith("en")))) check("the last bar of an opened figure says whether other filters are on", /other filters/.test(seen.other[1]) === seen.other[0], seen.other.join(", "));
   }
   await filtered.context().close();
 }
@@ -183,6 +269,61 @@ async function search() {
     await page.evaluate(id => document.querySelector(`.gl-row[href="#${id}"]`).click(), row); await rest(page); await page.waitForTimeout(500);
     const there = await page.evaluate(id => { const card = document.getElementById(id).closest(".panel"), r = card.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > 0 && document.activeElement === card; }, row);
     if (hidden) check("a line of a list leads to its question also during a search", there); else skip("a line of a list during a search", "the search did not hide the question");
+  }
+  await page.context().close();
+}
+
+/* A search opens the sections with a hit. When it is taken off, by any of the ways there are, the page is as calm as before. */
+async function calmAgain() {
+  const page = await open(file), many = await page.evaluate(() => document.querySelectorAll("details.story").length > 1 && !!document.querySelector("#indicator-search"));
+  if (!many) skip("the sections after a search", "the page has one section or no search");
+  else {
+    const now = () => page.evaluate(() => [...document.querySelectorAll("details.story")].map(s => (s.open ? 1 : 0)).join("")), wrong = [];
+    await page.evaluate(() => { const all = document.querySelectorAll("details.story"); all[all.length - 1].open = true; window.scrollTo(0, 0); });
+    const before = await now();
+    for (const [way, off] of [["the button on the strip", () => page.evaluate(() => document.querySelector(".cp-active .cp-off").click())], ["Clear all", () => page.click(".cp-clear")], ["Backspace", () => page.keyboard.press("Backspace")], ["Reset", () => page.evaluate(() => document.querySelector("#reset").click())]]) {
+      await page.evaluate(() => { const t = document.querySelector("#controls-toggle"); if (t.getAttribute("aria-expanded") !== "true") t.click(); }); await page.focus("#indicator-search"); await page.keyboard.type("e"); await rest(page);
+      const during = await now(); await off(); await rest(page); const after = await now();
+      if (during === before || after !== before) wrong.push(`${way}: ${before}, then ${during}, then ${after}`);
+    }
+    check("after a search the sections are open or closed as before", !wrong.length, wrong.join(" | "));
+    /* the reader has moved on to a result further down: that section stays open and the question stays where it was */
+    const word = await page.evaluate(() => {   // in several sections, and in few questions, so that much of the page is hidden and comes back
+      const found = {}; document.querySelectorAll("details.story").forEach(s => s.querySelectorAll(".panel .panel-title").forEach(t => new Set(t.textContent.toLowerCase().match(/[\p{L}]{4,}/gu) || []).forEach(w => { (found[w] = found[w] || []).push(s.id); })));
+      const hits = w => new Set(found[w]).size; return Object.keys(found).sort((a, b) => Math.min(4, hits(b)) - Math.min(4, hits(a)) || found[a].length - found[b].length)[0];
+    });
+    const moved = [], look = word => page.evaluate(w => { const f = document.querySelector("#indicator-search"); f.value = w; f.dispatchEvent(new Event("input", { bubbles: true })); }, word);
+    await page.setViewportSize({ width: 1440, height: 420 });   // so low that a short page can still bring each question to the middle
+    for (const off of ["#reset", ".cp-active .cp-off", ""]) {
+      await page.evaluate(() => { document.querySelectorAll("details.story").forEach(s => { s.open = false; }); window.scrollTo(0, 0); }); await look(word); await rest(page);
+      const reading = await page.evaluate(async () => {
+        const open = [...document.querySelectorAll("details.story")].filter(s => s.open && s.querySelector(".panel:not(.hidden)")), section = open[Math.max(0, open.length - 2)], shown = [...section.querySelectorAll(".panel:not(.hidden)")], panel = shown[Math.floor(shown.length / 2)];
+        for (let i = 0; i < 3; i++) { const b = panel.getBoundingClientRect(); window.scrollBy({ top: (b.top + b.bottom - innerHeight) / 2, behavior: "instant" }); await new Promise(r => setTimeout(r, 250)); }
+        const r = panel.getBoundingClientRect(); return { section: section.id, canvas: panel.querySelector("canvas.chart").id, top: r.top, middle: r.top <= innerHeight / 2 && r.bottom >= innerHeight / 2 };
+      });
+      if (!reading.middle) { moved.push("the question could not be brought to the middle"); continue; }
+      if (off) await page.evaluate(sel => document.querySelector(sel).click(), off); else await look("");
+      await rest(page);
+      const now = await page.evaluate(id => ({ open: [...document.querySelectorAll("details.story")].filter(s => s.open).map(s => s.id).join(), top: document.getElementById(id).closest(".panel").getBoundingClientRect().top }), reading.canvas);
+      if (now.open !== reading.section || Math.abs(now.top - reading.top) > 3) moved.push(`${off || "empty box"}: read ${reading.section} at ${Math.round(reading.top)}, then open ${now.open}, at ${Math.round(now.top)}, search "${word}"`);
+    }
+    check("after a search the question being read stays open and in its place", !moved.length, moved.join(" | "));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    /* all sections opened or closed by hand during a search: that stays */
+    const wish = [];
+    for (const [button, sign] of [["#collapse-all", "0"], ["#expand-all", "1"]]) {
+      await page.evaluate(s => { document.querySelectorAll("details.story").forEach((d, i) => { d.open = s === "0" && i < 2; }); window.scrollTo(0, 0); }, sign); await look("e"); await rest(page);
+      if (!(await page.$(button))) continue;
+      await page.evaluate(sel => document.querySelector(sel).click(), button); await rest(page); await page.evaluate(() => window.scrollTo(0, 0)); await look(""); await rest(page);
+      if (new RegExp(sign === "0" ? "1" : "0").test(await now())) wish.push(`${button}: ${await now()}`);
+    }
+    check("Expand all and Collapse all during a search still hold after it", !wish.length, wish.join(" | "));
+    await page.evaluate(() => { document.querySelectorAll("details.story").forEach(s => { s.open = false; }); });
+    /* a link that carries a search */
+    const other = await open(file, { hash: "#view=" + encodeURIComponent(JSON.stringify({ q: "e" })) }), opened = await other.evaluate(() => document.querySelectorAll("details.story[open]").length);
+    await other.evaluate(() => document.querySelector(".cp-clear").click()); await rest(other);
+    check("so they are after a search that came with a link", opened > 0 && (await other.evaluate(() => document.querySelectorAll("details.story[open]").length)) === 0, `${opened} open during the search`);
+    await other.context().close();
   }
   await page.context().close();
 }
@@ -293,7 +434,7 @@ async function customise() {
         if (value === undefined) continue;
         await set(id, which, value);
         const left = await page.evaluate(i => { const w = document.getElementById(i).closest(".chartwrap"), line = getComputedStyle(w, "::after"), dots = w.querySelector(".cp-dots"); return [line.content !== "none" && line.display !== "none", !!dots && dots.checkVisibility()]; }, id);
-        if (left[0] || left[1]) wrong.size.push(`${value}: the ${left[0] ? "gold line" : "dots"} of the plain strip on another kind of chart`);
+        if (left[0] || left[1]) wrong.size.push(`${value}: the ${left[0] ? "thin line" : "dots"} of the plain strip on another kind of chart`);
         await set(id, "reset");
       }
       await press(); await rest(page, 150);
@@ -333,11 +474,12 @@ const focus = page => page.evaluate(() => {
 
 async function keyboard() {
   const page = await open(file);
-  /* from the top, through the band and the lists */
+  /* from the top, through the figures, one of them opened, and the lists */
+  await openRest(page); await rest(page);
   const lost = [], bare = [], hidden = [];
   let places = 0;
   await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); window.passed = new Set(); });
-  while (places < 45) {
+  while (places < 60) {
     await page.keyboard.press("Tab"); await page.waitForTimeout(15);
     const at = await focus(page);
     if (!at) {                                              // the end of the page, or lost on the way?
@@ -404,10 +546,9 @@ async function keyboard() {
     check(`Tab follows the order on the screen after "Highest first" (${steps.length} steps)`, steps.length > 3 && steps.every((o, i) => !i || o >= steps[i - 1]), steps.join(" "));
   }
 
-  /* in a narrow window the section names move into a list; Escape closes it */
+  /* the list of all sections, in a narrow window; Escape closes it */
   await page.setViewportSize({ width: 600, height: 900 }); await page.evaluate(() => window.scrollTo(0, 0)); await rest(page);
-  if (!(await page.evaluate(() => { const b = document.querySelector(".cp-more"); return b && !b.hidden && b.offsetWidth > 0; }))) skip("the list of all sections", "all section names fit at 600 pixels");
-  else {
+  {
     await page.focus(".cp-more"); await page.keyboard.press("Enter");
     const shown = await page.evaluate(() => !document.querySelector("#cp-sections").hidden);
     await page.keyboard.press("Tab"); await page.keyboard.press("Escape");
@@ -427,13 +568,28 @@ async function phone() {
     return `${document.documentElement.scrollWidth} pixels wide: ${out.slice(0, 4).map(e => e.tagName.toLowerCase() + "." + (e.getAttribute("class") || "")).join(" ")}`;
   });
   const first = await wide();
-  await openSections(page);
+  await openSections(page); await openRest(page);
   await page.evaluate(() => { document.querySelectorAll("canvas.chart").forEach(c => window.SurvEyeDashboard.ensureBuilt(c)); const t = document.querySelector("#controls-toggle"); if (t && t.getAttribute("aria-expanded") !== "true") t.click(); });
   await rest(page);
   const all = await wide();
   check("390 pixels: no sideways scrolling, closed and with everything open", !first && !all, [first, all].filter(Boolean).join(" | "));
-  const cut = await page.evaluate(() => [...document.querySelectorAll(".highlight-value,.cp-num,.gl-value,.gl-label,.panel-title,.sec-title")].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible" && getComputedStyle(e).textOverflow !== "ellipsis").map(e => e.textContent.trim().slice(0, 30)));
+  const cut = await page.evaluate(() => [...document.querySelectorAll(".highlight-value,.highlight-label,.cp-line,.cp-num,.gl-value,.gl-label,.panel-title,.sec-title")].filter(e => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible" && getComputedStyle(e).textOverflow !== "ellipsis").map(e => e.textContent.trim().slice(0, 30)));
   check("390 pixels: no figure or title is cut off", !cut.length, cut.slice(0, 4).join(" | "));
+  /* many filters and a search at once: the bar stays low, says how many interviews are left, whether they are weighted, and what the search found */
+  if (await page.evaluate(() => !!window.someChip() && !!document.querySelector("#indicator-search"))) {
+    await page.evaluate(() => {
+      const t = document.querySelector("#controls-toggle"), find = document.querySelector("#indicator-search"); [...document.querySelectorAll(".chip[data-filter]")].slice(0, 6).forEach(c => c.click());
+      find.value = "e"; find.dispatchEvent(new Event("input", { bubbles: true })); if (t.getAttribute("aria-expanded") === "true") t.click();
+    });
+    await rest(page);
+    const bar = await page.evaluate(() => {
+      const seen = sel => { const e = document.querySelector(sel); if (!e || !e.checkVisibility({ visibilityProperty: true })) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; };
+      return { high: Math.round(document.querySelector(".cp-bar").getBoundingClientRect().height), found: seen(".cp-found"), count: seen(".matched"), weights: !document.querySelector(".badge[data-weight-mode-label]") || seen(".badge") };
+    });
+    const strip = await page.evaluate(() => { const s = document.querySelector(".cp-active-in"); return { more: s.scrollWidth > s.clientWidth + 1, edges: (getComputedStyle(s).backgroundImage.match(/linear-gradient/g) || []).length }; });
+    if (strip.more) check("390 pixels: a shadow at the edge says that the line of filters goes on", strip.edges === 4, JSON.stringify(strip));
+    check(`390 pixels: with six filters and a search the bar is ${bar.high} pixels high and says all it has to`, bar.high <= 120 && bar.found && bar.count && bar.weights, JSON.stringify(bar));
+  }
   await page.context().close();
 }
 
@@ -444,11 +600,12 @@ const contrasts = page => page.evaluate(() => {
   const light = c => c.slice(0, 3).map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
   const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1), low = [];
   let looked = 0;
-  document.querySelectorAll(".hero h1,.highlight-label,.highlight-value,.highlight-detail,.cp-num,.cp-was,.gl-card h3,.gl-label,.gl-value,.gl-note,.gl-foot,.sec-title,.sec-finding,.cp-peek,.panel-title,.panel-stat,.summary-lead,.chip,.section-nav a,.footer,#summary-profile-table td,#summary-profile-table th").forEach(e => {
+  document.querySelectorAll(".hero h1,.hero .subtitle,.highlight-label,.highlight-value,.highlight-detail,.cp-line,.cp-value small,.cp-one h2,.cp-one p,.cp-bars>*,.cp-n,.cp-more,.matched,.badge,.gl-card h3,.gl-label,.gl-value,.gl-note,.gl-foot,.sec-title,.sec-meta,.panel-title,.panel-stat,.summary-lead,.chip,.notice,.kpi-label,.footer,#summary-profile-table td,#summary-profile-table th").forEach(e => {
     if (!e.getClientRects().length || !e.textContent.trim() || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
     const s = getComputedStyle(e), behind = [];
     for (let n = e; n; n = n.parentElement) { const c = rgba(getComputedStyle(n).backgroundColor); if (c[3] > 0) { behind.push(c); if (c[3] === 1) break; } }
-    const back = behind.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]), ink = over(rgba(s.color), back), a = light(ink), b = light(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = parseFloat(s.fontSize);
+    let clear = 1; for (let n = e; n; n = n.parentElement) clear *= Number(getComputedStyle(n).opacity);
+    const back = behind.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]), own = rgba(s.color), ink = over([own[0], own[1], own[2], own[3] * clear], back), a = light(ink), b = light(back), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), size = parseFloat(s.fontSize);
     looked++;
     if (ratio < (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5) - 0.02) low.push(`${e.getAttribute("class") || e.tagName} "${e.textContent.trim().slice(0, 20)}" ${ratio.toFixed(2)}`);
   });
@@ -457,7 +614,8 @@ const contrasts = page => page.evaluate(() => {
 async function dark() {
   const page = await open(file);
   if (!(await page.$("#theme-toggle"))) { skip("dark mode", "the page has no switch for it"); await page.context().close(); return; }
-  await openSections(page); await rest(page);
+  await openSections(page); await openRest(page); await rest(page);
+  await page.evaluate(() => { const name = document.querySelector(".cp-bars button.cp-place"); if (name) name.click(); }); await rest(page); await page.waitForTimeout(300);   /* the other groups step back and can still be read */
   const day = await contrasts(page), inks = async () => {   // the first chart, as it is drawn on the screen
     await page.evaluate(() => document.querySelector("canvas.chart").closest(".panel").scrollIntoView({ block: "center", behavior: "instant" })); await rest(page);
     return page.evaluate(() => document.querySelector("canvas.chart").toDataURL());
@@ -477,7 +635,7 @@ async function dark() {
 
 /* Printing turns the page light, opens everything and draws each chart again. Afterwards nothing of that may stay. */
 async function print() {
-  const page = await open(file, { before: () => { window.addEventListener("load", () => window.addEventListener("beforeprint", () => { window.onPaper = { mode: document.body.dataset.theme, paper: document.body.dataset.cpPaper, closed: [...document.querySelectorAll("details.story")].filter(d => !d.open).length }; })); } });
+  const page = await open(file, { before: () => { window.addEventListener("load", () => window.addEventListener("beforeprint", () => { window.onPaper = { mode: document.body.dataset.theme, paper: document.body.dataset.cpPaper, closed: [...document.querySelectorAll("details.story,details.cp-fold")].filter(d => !d.open).length }; })); } });
   await page.evaluate(() => {
     const night = document.querySelector("#theme-toggle"), chip = window.someChip(), section = document.querySelector("details.story");
     if (night) night.click();
@@ -491,7 +649,7 @@ async function print() {
   await rest(page); await page.waitForTimeout(500);
   const after = await state(), again = await page.screenshot(), paper = await page.evaluate(() => window.onPaper);
   const sheets = (pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
-  check(`prints ${sheets} page${sheets === 1 ? "" : "s"}, light and with every section open`, sheets > 0 && paper && paper.mode !== "dark" && paper.paper === "drawn" && paper.closed === 0, `${sheets} pages, ${JSON.stringify(paper)}`);
+  check(`prints ${sheets} page${sheets === 1 ? "" : "s"}, light and with every row open`, sheets > 0 && paper && paper.mode !== "dark" && paper.paper === "drawn" && paper.closed === 0, `${sheets} pages, ${JSON.stringify(paper)}`);
   const parts = ["light or dark", "the choice kept for next time", "open and closed sections", "place on the page", "text", "text of the band"].filter((_, i) => String(before[i]) !== String(after[i]));
   check("after printing the page is as before", !parts.length, "different: " + parts.join(", "));
   check("after printing the screen shows the same picture", Buffer.compare(picture, again) === 0);
@@ -501,7 +659,30 @@ async function print() {
     if (!stat || !badge || !stat.textContent.trim() || !badge.getClientRects().length) return false;
     return lines(stat).some(a => lines(badge).some(b => Math.abs(a.top - b.top) < 4 && Math.max(a.left, b.left) - Math.min(a.right, b.right) < 3));
   }).map(m => m.textContent.trim().slice(-40)));
+  /* everything opened on the screen first: titles that were lined up there must not lie under the small print on paper */
+  await page.emulateMedia({ media: null }); await openSections(page); await openRest(page); await rest(page);
+  const lined = await page.evaluate(() => [...document.querySelectorAll(".panel[data-cell]")].filter(p => p.style.getPropertyValue("--lift")).length);
+  await page.emulateMedia({ media: "print" });
+  const under = await page.evaluate(() => [...document.querySelectorAll(".panel[data-cell]")].filter(p => { const t = p.querySelector(".panel-title"), m = p.querySelector(".panel-meta"); return t && m && m.textContent.trim() && t.getClientRects().length && m.getBoundingClientRect().top < t.getBoundingClientRect().bottom - 2; }).map(p => p.querySelector(".panel-title").textContent.trim().slice(0, 30)));
   await page.emulateMedia({ media: null });
+  check(`on paper no title lies under its small print (${lined} were lined up on the screen)`, !under.length, under.slice(0, 3).join(" | "));
+  /* the heading of the yes/no list with a legend of many groups, and charts drawn from a phone */
+  await page.evaluate(() => { const b = document.querySelector(".cp-board-tools .cp-switch"), menu = document.querySelector(".cp-by"), K = window.SurvEyeKit;
+    if (menu) { const words = v => K.groups(v).list.map(g => g.label).join("").length; menu.value = [...menu.options].map(o => o.value).sort((a, b) => words(b) - words(a))[0]; menu.dispatchEvent(new Event("change", { bubbles: true })); } if (b && b.getAttribute("aria-checked") !== "true") b.click(); });
+  await page.setViewportSize({ width: 390, height: 844 }); await rest(page); await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  const small = await page.evaluate(() => [...document.querySelectorAll(".panel:not(.hidden) canvas.chart")].map(c => ({ chart: window.Chart.getChart(c), room: parseFloat(c.parentNode.style.getPropertyValue("--paper-w")) })).filter(x => x.chart && x.room && Math.abs(x.chart.width - x.room) > 1).map(x => `${Math.round(x.chart.width)} instead of ${x.room}`));
+  check("printed from a phone every chart is drawn as wide as its place on paper", !small.length, `${small.length}: ${small.slice(0, 3).join(" | ")}`);
+  await page.setViewportSize({ width: 875, height: 1100 }); await page.emulateMedia({ media: "print" });
+  const covered = await page.evaluate(() => [...document.querySelectorAll("[data-paper-first]")].filter(p => { const legend = p.querySelector(".cp-board-head"), below = [...p.querySelectorAll(".panel-title,.summary-lead,.chartwrap")].filter(e => e.getClientRects().length); return legend && legend.getClientRects().length && below.some(e => e.getBoundingClientRect().top < legend.getBoundingClientRect().bottom - 1); }).map(p => p.querySelector(".panel-title").textContent.trim().slice(0, 40)));
+  check("on paper the legend of the yes/no list stands above the first question", !covered.length, covered.slice(0, 3).join(" | "));
+  await page.emulateMedia({ media: null }); await page.evaluate(() => window.dispatchEvent(new Event("afterprint"))); await page.setViewportSize({ width: 1440, height: 1000 }); await rest(page);
+  const says = await page.evaluate(() => {
+    const find = document.querySelector("#indicator-search"); if (!find) return null;
+    find.value = "e"; find.dispatchEvent(new Event("input", { bubbles: true })); window.dispatchEvent(new Event("beforeprint")); const line = document.querySelector(".cp-printed").textContent; window.dispatchEvent(new Event("afterprint"));
+    find.value = ""; find.dispatchEvent(new Event("input", { bubbles: true })); return line;
+  });
+  await rest(page);
+  if (says !== null) check("paper says that a search was on", / e$/.test(says) || / e /.test(says), says);
   check("on paper the name of a variable stands apart from the count before it", !stuck.length, stuck.slice(0, 3).join(" | "));
   check("printing causes no error", !page.said.errors.length && !page.said.warnings.length, [...page.said.errors, ...page.said.warnings].slice(0, 3).join(" | "));
   await page.context().close();
@@ -546,7 +727,7 @@ async function broken() {
   } catch (error) { check("no list of yes shares where nothing was widely answered", false, error.message); }
   const stop = 'throw new Error("stopped by the test");\n', stopAt = mark => (script.split(mark).length === 2 ? script.replace(mark, () => stop + mark) : null);
   const cases = [
-    ["at the start of the shared part", stopAt("  var MIN_N=")], ["after the band was moved", stopAt("  /* ---- 2 one navy bar")], ["at its last step", stopAt("  function listen(){")],
+    ["at the start of the shared part", stopAt("  var MIN_N=")], ["after the strip and the figures were moved", stopAt("  /* ---- 3 the bar that stays")], ["at its last step", stopAt("  function listen(){")],
     ["because the browser is old", script, () => { delete Element.prototype.replaceChildren; delete Document.prototype.replaceChildren; delete DocumentFragment.prototype.replaceChildren; }],
   ];
   /* what the reader does: opens the first section, waits for its charts, sets a filter and takes it off */
@@ -586,7 +767,7 @@ async function broken() {
     console.log("SKIP capital browser: playwright has no Chromium yet (npx playwright install chromium)"); return;
   }
   try {
-    for (const together of [[opening, groups, phone], [band, search, room], [customise], [keyboard, dark], [print, pictures], [broken]]) {
+    for (const together of [[opening, groups, phone], [figures, choice, search, calmAgain], [room], [customise], [keyboard, dark], [print, pictures], [broken]]) {
       await Promise.all(together.map(part => part().catch(error => check(`${part.name} ran to its end`, false, error.message.split("\n")[0]))));
     }
     console.log(`${path.basename(file)}\n${lines.join("\n")}`);

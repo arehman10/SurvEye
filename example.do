@@ -60,8 +60,8 @@ change survey metadata, chart calculations, filters, weights, or maps:
         background(paper) typography(modern) corners(soft) ///
         shadow(lifted) motion(none) pagewidth(1440) replace open
 
-Or choose the Capital theme: the title and key figures on a deep navy band,
-split by group, with three short lists of what stands out below it:
+Or choose the Capital theme: a few key figures, each of which opens to compare
+the groups, and everything else closed until the reader wants it:
 
     surveye legalstatus employment sales using "questionnaire.html", ///
         saving("capital.html") theme(capital) ///

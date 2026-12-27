@@ -22,7 +22,7 @@
  * node_modules folder.
  *
  * Why a real browser and not jsdom, as in test_dashboard_dom.js: Capital draws
- * the bars, some numbers and all gold lines of the charts on a canvas, and jsdom
+ * the bars, some numbers and the thin lines of the charts on a canvas, and jsdom
  * has no canvas and no page layout. Here the drawing commands are recorded, so
  * the test reads what is really drawn.
  */
@@ -61,8 +61,9 @@ const { META, DATA, CONFIG } = inside;
 
 const SMALLEST = 10;      // a group or question with fewer answers is not shown
 const GAP_SMALLEST = 30;  // a group with fewer answers, or fewer effective answers with weights, takes no part in "Widest gaps"
-const MOST_GROUPS = 6;    // groups shown side by side
-const LIST = 5;           // rows in each of the three lists
+const MOST_GROUPS = 6;    // groups shown side by side under "Split by" and in the widest gaps
+const IN_FIGURE = 12;     // groups in an opened figure; the line on its card is there only if these are all of them
+const LIST = 3;           // rows in each of the three lists
 const BY_MOST = 0.9;      // questions stand side by side only if this part of ALL interviews answered them
 const TAIL_FROM = 20;     // a histogram with fewer answers is never cut
 
@@ -180,28 +181,29 @@ function passes(v, row, wanted) {
 function selected(filters, but) {
   return DATA.filter(row => Object.keys(filters).every(v => v === but || passes(v, row, filters[v])));
 }
-/* Groups that occur, without "don't know" codes; if there are more than six, the six largest. They stand
-   in questionnaire order. Values the questionnaire does not list, such as years, follow in rising order. */
-function groupsOf(by, rows) {
+/* Groups that occur, without "don't know" codes; if there are more than "most", the largest of them and any the
+   reader filtered to ("wanted"). They stand in questionnaire order. Values the questionnaire does not list, such
+   as years, follow in rising order. */
+function groupsOf(by, rows, most = MOST_GROUPS, wanted = []) {
   const named = [...new Set((META[by].order || []).map(String).concat(Object.keys(META[by].labels || {})))], found = codesIn(by, rows).filter(k => !isSpecial(by, k)), others = found.filter(k => !named.includes(k));
   if (others.every(k => Number.isFinite(Number(k)))) others.sort((a, b) => a - b); else others.sort();
   const keys = named.filter(k => found.includes(k)).concat(others);
   const all = keys.map((key, i) => ({ key, i, label: answerLabel(by, key), rows: rows.filter(row => passes(by, row, [key])) }));
-  const largest = all.slice().sort((a, b) => b.rows.length - a.rows.length || a.i - b.i).slice(0, MOST_GROUPS);
-  return { shown: all.filter(g => largest.includes(g)), of: all.length };
+  const largest = all.slice().sort((a, b) => b.rows.length - a.rows.length || a.i - b.i).slice(0, most);
+  return { shown: all.filter(g => largest.includes(g) || wanted.includes(g.key)), largest: largest.length, of: all.length };
 }
 /* One question split by group. The interviews of each group are the same for every question, so they are kept. */
 const kept = {};
-function groupsIn(by, filters) {
-  const key = by + JSON.stringify(filters);
-  if (!kept[key]) { const rows = selected(filters, by); kept[key] = { rows, ...groupsOf(by, rows) }; }
+function groupsIn(by, filters, most = MOST_GROUPS) {
+  const key = by + most + JSON.stringify(filters);
+  if (!kept[key]) { const rows = selected(filters, by); kept[key] = { rows, ...groupsOf(by, rows, most, most === IN_FIGURE ? filters[by] : []) }; }
   return kept[key];
 }
 /* "code" is the answer the figures of a choice question are about. "smallest" is
-   10 for bars and dots, 30 for the widest gaps. */
-function split(v, by, filters, code, smallest = SMALLEST) {
+   10 for bars and dots, 30 for the widest gaps. "most" is the number of groups. */
+function split(v, by, filters, code, smallest = SMALLEST, most = MOST_GROUPS) {
   if (v === by || !["yesno", "bar", "donut", "hist", "discrete"].includes(kindOf(v))) return null;
-  const { rows, shown } = groupsIn(by, filters);
+  const { rows, shown } = groupsIn(by, filters, most);
   let measure;
   if (isNumber(v)) measure = r => median(v, r);
   else {
@@ -296,6 +298,20 @@ const edgeAmount = (v, x, step) => amount(v, 0).slice(0, -1) + edge(x, step);
 /* on an axis: 900M, not 900.00M */
 const brief = (x, step) => edge(x, step).replace(/(\.\d*?)0+(?=[MB]$)/, "$1").replace(/\.(?=[MB]$)/, "");
 
+/* The name on a key figure: the one the author gave in tablelabels(), if that column of the
+   table shows the same statistic (the median of a number, the yes share of a yes/no question);
+   otherwise null, and the figure prints the question. */
+function shortName(v) {
+  const t = CONFIG.table, i = t && t.enabled ? (t.variables || []).indexOf(v) : -1, name = i < 0 ? "" : String((t.labels || [])[i] || "").trim();
+  if (!name) return null;
+  const stat = String((t.stats || [])[i] || "auto"), codes = yesCodes(v);
+  if (isNumber(v)) return ["auto", "median"].includes(stat.toLowerCase()) ? name : null;
+  if (kindOf(v) !== "yesno" || codes.length !== 1) return null;
+  if (["auto", "share"].includes(stat.toLowerCase())) return name;
+  const code = (stat.match(/^share:(.*)$/i) || [])[1];
+  return code !== undefined && [codes[0], answerLabel(v, codes[0]).toLowerCase()].includes(code.trim().toLowerCase()) ? name : null;
+}
+
 let checked = 0;
 const byKind = {}, wrong = [], engineTies = new Set();
 function count(kind) { checked++; byKind[kind] = (byKind[kind] || 0) + 1; }
@@ -386,27 +402,32 @@ function readCards() {
   return { chips, sections };
 }
 
-/* What changes with "Compare by": the two menus, the headline bars, the widest gaps, "Split by". */
+/* What changes with "Compare by": the two menus, the key figures and their comparisons, the widest
+   gaps, "Split by". Each figure is clicked open, read and closed again. */
 function readGroups() {
   const words = node => (node ? node.textContent.trim() : null), at = (node, name) => node.style.getPropertyValue(name);
   const each = (sel, fn, root) => [...(root || document).querySelectorAll(sel)].map(fn), one = (sel, root) => (root || document).querySelector(sel);
-  const inRows = list => list.sort((a, b) => a.row - b.row);     // as they stand on the page, which need not be their order in the source
   const menu = sel => { const m = one(sel); return m && { value: m.value, options: [...m.options].map(o => o.value) }; };
+  const box = one(".cp-one"), seen = sel => { const node = one(sel, box); return node && !node.hidden ? words(node) : null; };
+  const row = (name, lane, number) => ({ key: name.dataset.key, name: words(name.firstElementChild), n: words(one(".cp-n", name)), pale: [name, lane, number].filter(n => n.hasAttribute("data-off")).length, none: lane.hasAttribute("data-none"), from: at(lane.firstChild, "--from"), length: at(lane.firstChild, "--len"), words: words(lane), number: words(number) });
+  const read = () => {
+    const cells = one(".cp-bars", box).hidden ? [] : [...one(".cp-bars", box).children], rows = [];
+    for (let i = 0; i < cells.length; i += 3) rows.push(row(cells[i], cells[i + 1], cells[i + 2]));
+    return { title: words(one("h2", box)), note: words(one("header p", box)), shown: rows.length > 0, sorry: seen(".cp-none"), few: seen(".cp-few"), all: rows.pop() || null, rows };
+  };
   return {
-    menus: { band: menu(".cp-by"), gaps: menu(".gl-pick") },
+    menus: { figure: menu(".cp-by"), gaps: menu(".gl-pick") },
     figures: each(".cp-figures .highlight", card => {
-      const bars = one(".cp-bars", card), was = one(".cp-was", card), all = one(".cp-mean", card), none = one(".cp-none", card);
-      return { variable: card.dataset.variable, value: words(one(".highlight-value", card)), detail: words(one(".highlight-detail", card)), was: was && !was.hidden ? words(was) : null, sorry: !!none && !none.hidden,
-        bars: bars && { shown: !bars.hidden, spoken: bars.getAttribute("aria-label") || "", gold: at(all, "--at"), goldText: all.title,
-          rows: inRows(each(".cp-lane", lane => ({ row: parseInt(lane.style.gridRow, 10), key: lane.dataset.key, title: lane.title, pale: lane.hasAttribute("data-off"), from: at(lane.firstChild, "--from"), length: at(lane.firstChild, "--len") }), bars)),
-          numbers: inRows(each(".cp-num", n => ({ row: parseInt(n.style.gridRow, 10), key: n.dataset.key, text: words(n) }), bars)) } };
+      const button = one("button.cp-fig", card), facts = { variable: card.dataset.variable, name: words(one(".highlight-label", card)), whole: one(".cp-fig", card).title, value: words(one(".highlight-value", card)), detail: words(one(".highlight-detail", card)), line: words(one(".cp-line", card)), opened: null };
+      if (button) { button.click(); facts.opened = read(); button.click(); }
+      return facts;
     }),
-    few: each(".cp-keyrow .cp-few, .cp-regions .cp-few", words), key: each(".cp-keyrow .cp-place", n => n.dataset.key),
+    few: each(".cp-regions .cp-few", words),
     gaps: one('.gl-card[data-card="gaps"]') && {
       foot: words(one('.gl-card[data-card="gaps"] .gl-foot')),
       rows: each('.gl-card[data-card="gaps"] .gl-row', row => {
-        const range = one(".gl-range", row), tick = one("b", range);
-        return { card: row.getAttribute("href").slice(1), label: words(one(".gl-label", row)), value: words(one(".gl-value", row)), ends: each(".gl-end", words, row), low: at(range, "--lo"), high: at(range, "--hi"), gold: tick && at(tick, "--at") };
+        const range = one(".gl-range", row);
+        return { card: row.getAttribute("href").slice(1), label: words(one(".gl-label", row)), value: words(one(".gl-value", row)), ends: each(".gl-end", words, row), low: at(range, "--lo"), high: at(range, "--hi") };
       }) },
     dots: each('.panel[data-row="yesno"]', p => {
       const dots = one(".cp-dots", p), ends = one(".cp-ends", p);
@@ -421,7 +442,7 @@ function readPage() {
   const each = (sel, fn, root) => [...(root || document).querySelectorAll(sel)].map(fn), one = (sel, root) => (root || document).querySelector(sel);
   const probe = document.createElement("canvas").getContext("2d");
   probe.fillStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim();
-  const gold = probe.fillStyle;
+  const mark = probe.fillStyle;
   /* the small window at the pointer: title and text, as one string */
   const pointAt = (chart, i) => {
     chart.tooltip.setActiveElements([{ datasetIndex: 0, index: i }], { x: 0, y: 0 });
@@ -444,10 +465,6 @@ function readPage() {
       const area = chart.chartArea, rtl = window.CONFIG.direction === "rtl", texts = window.drawnOn(canvas).filter(d => d.text !== undefined && d.y > area.top);
       return { members: canvas.dataset.members.split(/\s+/).filter(Boolean), rows: chart.getDatasetMeta(0).data.map((b, i) => ({ number: texts.filter(d => Math.abs(d.y - b.y) < 12 && (rtl ? d.x < area.left : d.x + d.w > area.right)).map(d => d.text).join(" ") })) };
     }).filter(Boolean),
-    sections: each("details.story", s => {
-      const peek = one(".cp-peek", s);
-      return { id: s.id, finding: words(one(".sec-finding", s)), peek: peek && !peek.hidden ? { name: words(peek.children[0]), length: peek.children[1].hidden ? null : at(peek.children[1], "--v"), value: words(peek.children[2]) } : null };
-    }),
     yesno: each('.panel[data-row="yesno"]', p => {
       const wrap = one(".chartwrap", p);
       return { canvas: one("canvas.chart", p).id, lead: words(one(".summary-lead strong", p)), all: wrap.hasAttribute("data-all") ? at(wrap, "--all") : null };
@@ -459,22 +476,21 @@ function readPage() {
       const area = chart.chartArea, x = chart.scales.x, y = chart.scales.y, bars = chart.getDatasetMeta(0).data, texts = drawn.filter(d => d.text !== undefined);
       if (kind === "hist" || kind === "discrete") {
         const under = texts.filter(d => d.y > area.bottom && d.y <= chart.height), first = Math.min(...under.map(d => d.y));   // the numbers of the axis; its title stands lower
-        const data = chart.data.datasets[0].data, median = drawn.find(d => d.line !== undefined && d.colour === gold);
+        const data = chart.data.datasets[0].data, median = drawn.find(d => d.line !== undefined && d.colour === mark);
         return { ...card, chart: {
           /* the height and the place come from the drawn bar, "from" and "to" from what stands behind it */
           bars: bars.map((b, i) => ({ height: y.getValueForPixel(b.y), middle: x.getValueForPixel(b.x), from: data[i].lower, to: data[i].upper, last: !!data[i].tail, said: pointAt(chart, i) })),
           axis: under.filter(d => d.y < first + 4).map(d => ({ text: d.text, at: x.getValueForPixel(d.x + d.w / 2), x: d.x, w: d.w })).sort((a, b) => a.x - b.x),
-          above: texts.filter(d => d.y < area.top).map(d => d.text), gold: median ? x.getValueForPixel(median.line) : null, pixel: Math.abs(x.getValueForPixel(1) - x.getValueForPixel(0)) } };
+          above: texts.filter(d => d.y < area.top).map(d => d.text), median: median ? x.getValueForPixel(median.line) : null, pixel: Math.abs(x.getValueForPixel(1) - x.getValueForPixel(0)) } };
       }
       const half = bars.length > 1 ? Math.abs(bars[1].y - bars[0].y) / 2 : (area.bottom - area.top) / 2;
       const isName = d => (window.CONFIG.direction === "rtl" ? d.x >= area.right - 3 : d.x + d.w <= area.left + 3);
       return { ...card, chart: { pixel: 100 / (area.right - area.left), bars: bars.map((b, i) => {
-        const row = texts.filter(d => Math.abs(d.y - b.y) < half), mark = drawn.find(d => d.w === 3 && d.colour === gold && Math.abs(d.y + d.h / 2 - b.y) < 1.5);
+        const row = texts.filter(d => Math.abs(d.y - b.y) < half), thin = drawn.find(d => d.w === 3 && d.colour === mark && Math.abs(d.y + d.h / 2 - b.y) < 1.5);
         return { name: row.filter(isName).sort((p, q) => p.y - q.y).map(d => d.text).join(""), number: row.filter(d => !isName(d)).map(d => d.text).join(" "),
-          length: x.getValueForPixel(b.x), gold: mark ? x.getValueForPixel(mark.x + 1.5) : null, said: pointAt(chart, i) };
+          length: x.getValueForPixel(b.x), all: thin ? x.getValueForPixel(thin.x + 1.5) : null, said: pointAt(chart, i) };
       }) } };
     }),
-    table: each("#summary-profile-table tbody tr:not(.profile-total)", r => each("td", td => { const b = one(".cell-bar b", td); return b ? at(b, "--at") : null; }, r)),
   };
 }
 
@@ -486,7 +502,7 @@ function press({ filters, weights, usd }) {
 }
 /* Charts are drawn as they scroll into view; here all of them are needed. */
 function drawCharts() { document.querySelectorAll("canvas.chart").forEach(canvas => window.SurvEyeDashboard.ensureBuilt(canvas)); }
-/* The choice of groups stands in the band and again in the list of gaps; either may be used. */
+/* The choice of groups stands beside an opened figure and again in the list of gaps; either may be used. */
 function compareBy([menu, variable]) {
   const pick = document.querySelector(menu) || document.querySelector(".cp-by, .gl-pick");
   if (pick && pick.value !== variable) { pick.value = variable; pick.dispatchEvent(new Event("change", { bubbles: true })); }
@@ -535,14 +551,14 @@ function compareGroups(page, state, layout, by) {
 
   /* 5a the two menus offer the same groups and stand on the same choice */
   if (page.figures.length && by) {
-    const menus = choices.length > 1 ? [["band", page.menus.band], ["list of gaps", page.gaps ? page.menus.gaps : null]].filter(m => m[1]) : [];
+    const menus = choices.length > 1 ? [["opened figure", page.menus.figure], ["list of gaps", page.gaps ? page.menus.gaps : null]].filter(m => m[1]) : [];
     menus.forEach(([where, menu]) => { same("compare by", `${name}, menu in the ${where}`, menu.value, by); same("compare by", `${name}, choices in the ${where}`, menu.options.join(" "), choices.join(" ")); });
   }
 
-  /* 5b headline figures: the large number, the value over all interviews, one bar per group, the gold line */
+  /* 5b the key figures: the name, the large number, the line under it, and the comparison that a click opens */
   page.figures.forEach(f => {
-    const v = f.variable, where = `${name}, headline ${v}`, isShare = !isNumber(v), detail = f.detail || "";
-    const write = x => (isShare ? percent(x) : amount(v, x)), beside = x => (isShare ? percent(x) : bare(x));   // no currency beside a bar
+    const v = f.variable, where = `${name}, figure ${v}`, isShare = !isNumber(v), detail = f.detail || "", short = shortName(v), opened = f.opened;
+    const write = x => (isShare ? percent(x) : amount(v, x)), beside = x => (isShare ? percent(x) : bare(x));   // no currency at a group
     let mine, whole, code;
     if (kindOf(v) === "completion") [mine, whole] = [now, DATA].map(rows => { const all = sum(rows.map(weightOf)); return { value: all > 0 ? 100 * sum(rows.filter(row => answered(v, row)).map(weightOf)) / all : null }; });
     else if (isNumber(v)) [mine, whole] = [median(v, now), median(v, DATA)];
@@ -552,47 +568,71 @@ function compareGroups(page, state, layout, by) {
       code = top.find(c => detail.startsWith(shorten(answerLabel(v, c)))) || top[0];
       const codes = yesCodes(v).length ? yesCodes(v) : [code];
       mine = share(v, codes, now); whole = share(v, codes, DATA);
-      if (mine.value !== null && codes[0] !== undefined) same("large figure names its answer", where, detail.startsWith(shorten(codes.map(c => answerLabel(v, c)).join(" / "))), true);
+      if (mine.value !== null && codes[0] !== undefined) same("figure names its answer", where, detail.startsWith(shorten(codes.map(c => answerLabel(v, c)).join(" / "))), true);
     }
+    /* a short name of the author's own stands on the card only if it means the same number; the question is then one click or the pointer away */
+    if (short) { same("name of a figure", where, f.name, short); if (opened && f.whole) same("name of a figure", where + ", the question when opened", opened.note.startsWith(f.whole), true); }
+    else same("name of a figure", where + ", no short name", !!CONFIG.table && (CONFIG.table.labels || []).includes(f.name) && f.name !== labelOf(v), false);
     const shown = mine.value !== null && (isNumber(v) || kindOf(v) === "completion" || yesCodes(v).length || code !== undefined);
     if (shown) text("large figure", where, f.value, known(where, f.value || "", mine, write).value, write);
-    const withBars = by && ["yesno", "bar", "donut", "hist", "discrete"].includes(kindOf(v));
-    same("headline has bars", where, !!f.bars, !!withBars);
-    if (!withBars || !f.bars) return;
-    if (narrowed && whole.value !== null && (isNumber(v) || yesCodes(v).length || code !== undefined)) text("all-interviews value", where, f.was || "(nothing)", known(where, f.was || "", whole, write).value, write);
-    else same("all-interviews value", where, f.was, null);
+    const opens = by && ["yesno", "bar", "donut", "hist", "discrete"].includes(kindOf(v)), overAll = narrowed && whole.value !== null && (isNumber(v) || kindOf(v) === "completion" || yesCodes(v).length || code !== undefined);
+    same("figure can be opened", where, !!opened, !!opens);
+    if (overAll) { const value = known(where, f.line || "", whole, write).value; text("value for all interviews", where, f.line || "(nothing)", value, write); if (opens && opened) text("value for all interviews", where + ", opened", opened.note, value, write); }
+    if (!opens || !opened) { if (!overAll) same("line under a figure", where, f.line, ""); return; }
+    same("name of a figure", where + ", title when opened", opened.title, f.name);
 
-    let s = split(v, by, filters, code);
-    if (s) { s.all = known(where, f.bars.goldText, s.all, beside); s.groups = s.groups.map((g, i) => known(`${where}=${g.key}`, (f.bars.numbers[i] || {}).text || "", g, beside)); extremes(s); }
+    let s = split(v, by, filters, code, SMALLEST, IN_FIGURE);
+    if (s) { s.all = known(where, (opened.all || {}).number || "", s.all, beside); s.groups = s.groups.map((g, i) => known(`${where}=${g.key}`, (opened.rows[i] || {}).number || "", g, beside)); extremes(s); }
     if (s && s.gap === null) s = null;
-    same("headline bars shown", where, f.bars.shown, !!s);
-    same("headline says why there are no bars", where, f.sorry, !s && v !== by);
+    /* without a filter: the lowest and the highest group, unless both would print the same number or some groups are not looked at.
+       Where several groups print the same lowest or highest number, no group is named. */
+    if (!overAll) {
+      const ends = s && s.gap > 0 && groupsIn(by, filters, IN_FIGURE).of <= IN_FIGURE && !writtenAs(s.low, beside).some(t => writtenAs(s.high, beside).includes(t)) ? [s.low, s.high] : [];
+      const level = value => s.enough.filter(g => writtenAs(g.value, beside).some(t => writtenAs(value, beside).includes(t))).length;
+      if (!ends.length) same("line under a figure", where, f.line, "");
+      else if (ends.some(value => level(value) > 1)) {
+        ends.forEach((value, i) => text("line under a figure, ties", `${where}, ${i ? "highest" : "lowest"} value`, f.line, value, beside));
+        same("line under a figure, ties", where + ", no group named", s.groups.some(g => f.line.includes(g.label + " ")), false);
+        if (locale.startsWith("en")) same("line under a figure, ties", where + ", in words", writtenAs(ends[0], beside).some(a => writtenAs(ends[1], beside).some(b => f.line === `By ${labelOf(by)}: ${a} to ${b}`)), true);
+      } else {
+        const names = value => s.enough.filter(g => Math.abs(g.value - value) < 1e-9).map(g => g.label), pair = names(ends[0]).flatMap(a => names(ends[1]).map(b => [a, b])).find(([a, b]) => f.line.includes(a + " ") && f.line.lastIndexOf(b + " ") > f.line.indexOf(a + " "));
+        same("line under a figure", `${where}, "${f.line}" names the lowest and the highest group`, !!pair, true);
+        if (pair) { const at = f.line.lastIndexOf(pair[1] + " "); text("line under a figure", where + ", lowest group", f.line.slice(0, at), ends[0], x => `${pair[0]} ${beside(x)}`); text("line under a figure", where + ", highest group", f.line.slice(at), ends[1], x => `${pair[1]} ${beside(x)}`); }
+        if (locale.startsWith("en") && pair) same("line under a figure", where + ", in words", writtenAs(ends[0], beside).some(a => writtenAs(ends[1], beside).some(b => f.line === `${pair[0]} ${a} to ${pair[1]} ${b}`)), true);
+      }
+    }
+    same("opened figure has bars", where, opened.shown, !!s);
+    same("opened figure says why there are no bars", where, !!opened.sorry, !s);
     if (!s) return;
-    const low = isShare ? 0 : Math.min(0, s.low), high = isShare ? 100 : Math.max(s.high, s.all.value, 0), pos = x => 100 * (x - low) / ((high - low) || 1);
-    text("headline gold line", where, f.bars.goldText, s.all.value, beside);
-    near("headline gold line", where, f.bars.gold, pos(s.all.value), near2);
-    same("headline groups", where, f.bars.numbers.map(n => n.key).join("|"), s.groups.map(g => g.key).join("|"));
-    const picked = !!filters[by];                          // a picked group stands out; if it is not one of the six shown, all six are pale
+    const low = isShare ? 0 : Math.min(0, s.low, s.all.value), high = isShare ? 100 : Math.max(s.high, s.all.value, 0), pos = x => 100 * (x - low) / ((high - low) || 1);
+    text("opened figure, all together", where, opened.all.number, s.all.value, beside); text("opened figure, all together", where + ", its answers", opened.all.n, s.all.n, x => "n=" + grouped(x));
+    near("opened figure, all together", where + " bar", opened.all.length, Math.abs(pos(s.all.value) - pos(0)), near2);
+    if (locale.startsWith("en")) same("opened figure, all together", where + ", its words", opened.all.name, Object.keys(filters).some(w => w !== by) ? "All together, with your other filters" : "All together");
+    same("opened figure, groups", where, opened.rows.map(r => r.key).join("|"), s.groups.map(g => g.key).join("|"));
+    const picked = !!filters[by];                          // a picked group is always there and stands out
     s.groups.forEach((g, i) => {
-      const lane = f.bars.rows[i], number = f.bars.numbers[i], small = g.n < SMALLEST || g.value === null, w = `${where}=${g.key} (n=${g.n})`;
-      if (!lane || !number) return;
-      text("headline by group", w, number.text, small ? null : g.value, beside);
-      near("headline by group", w + " bar", lane.length, small ? 0 : Math.abs(pos(g.value) - pos(0)), near2);
-      same("headline by group", w + " pale", lane.pale, picked && !filters[by].includes(g.key));
-      if (small) return;
-      text("headline by group", w + " tooltip", lane.title, g.value, x => `${g.label} ${beside(x)}`);
-      text("headline by group", w + " read aloud", f.bars.spoken, g.value, x => `${g.label} ${beside(x)}`);
+      const row = opened.rows[i], small = g.n < SMALLEST || g.value === null, w = `${where}=${g.key} (n=${g.n})`;
+      if (!row) return;
+      same("opened figure, a group", w + " name", row.name, g.label); text("opened figure, a group", w + ", its answers", row.n, g.n, x => "n=" + grouped(x));
+      text("opened figure, a group", w, row.number, small ? null : g.value, beside);
+      near("opened figure, a group", w + " bar", row.length, small ? 0 : Math.abs(pos(g.value) - pos(0)), near2);
+      if (!small) near("opened figure, a group", w + " start of the bar", row.from, pos(Math.min(0, g.value)), near2);
+      same("opened figure, a group", w + " pale", row.pale, picked && !filters[by].includes(g.key) ? 3 : 0);
+      same("opened figure, a group", w + " too few answers", row.none && !!row.words, small);
     });
     // One group picked: the large figure and that group's bar must agree.
     const only = filters[by] && filters[by].length === 1 && s.enough.find(g => g.key === filters[by][0]);
-    if (only) text("headline agrees with its bar", `${where}=${only.key}`, f.value, only.value, write);
+    if (only) text("figure agrees with its bar", `${where}=${only.key}`, f.value, only.value, write);
   });
   if (!by) return;
 
-  /* 5c "The 6 largest of 9 groups" and the names above the bars */
-  const groups = groupsIn(by, filters), some = page.figures.some(f => f.bars);
-  page.few.forEach(t => { text("group count", name, t, groups.shown.length, grouped); text("group count", name, t, groups.of, grouped); });
-  if (some) { same("group count", name + ", note about groups left out", page.few.length > 0, groups.of > MOST_GROUPS); same("group count", name + ", names above the bars", page.key.join("|"), groups.shown.map(g => g.key).join("|")); }
+  /* 5c "The 6 largest of 9 groups" in the sections, "The 12 largest of 16 groups" under an opened figure */
+  const groups = groupsIn(by, filters), inFigure = groupsIn(by, filters, IN_FIGURE);
+  [[page.few, groups], [page.figures.map(f => f.opened && f.opened.few), inFigure]].forEach(([notes, g]) => notes.filter(Boolean).forEach(t => { text("group count", name, t, g.largest, grouped); text("group count", name, t, g.of, grouped); }));
+  page.figures.filter(f => f.opened && f.opened.shown).forEach(f => {
+    same("group count", `${name}, figure ${f.variable}, note about groups left out`, !!f.opened.few, inFigure.of > inFigure.shown.length);
+    if (f.opened.few && locale.startsWith("en")) same("group count", `${name}, figure ${f.variable}, the note mentions groups shown because of a filter`, /those you filtered to/.test(f.opened.few), inFigure.shown.length > inFigure.largest);
+  });
 
   /* 5d widest gaps: yes/no questions answered by most, groups with 30 answers or more.
      A yes/no question that is only a headline figure has no card, but takes part. */
@@ -604,16 +644,20 @@ function compareGroups(page, state, layout, by) {
       const points = x => grouped(Number(x.toFixed(1)));
       text("widest gaps", where, row.value, e.s.gap, points);
       near("widest gaps", where + " low", row.low, e.s.low, 1e-6); near("widest gaps", where + " high", row.high, e.s.high, 1e-6);
-      near("widest gaps, gold line", where, row.gold, e.s.all.value, near2);
       [[row.ends[0], e.s.low], [row.ends[1], e.s.high]].forEach(([printed, value]) => {
         text("widest gaps", where, printed || "(nothing)", value, percent);
         same("widest gaps", `${where}, group named at ${percent(value)}`, e.s.enough.some(g => Math.abs(g.value - value) < 1e-9 && (printed || "").startsWith(g.label)), true);
       });
     });
     text("widest gaps, small print", name, page.gaps.foot, GAP_SMALLEST, grouped);
+    /* the groups that were too small for at least one of these questions are named */
+    const small = new Set(items.concat(withoutCard).filter(i => i.kind === "yesno" && answeredByMost(i.variable)).map(i => split(i.variable, by, filters, undefined, GAP_SMALLEST)).filter(Boolean).flatMap(s => s.groups.filter(g => !s.enough.includes(g)).map(g => g.label)));
+    const names = groups.shown.map(g => g.label).filter(label => small.has(label)).join(", "), stop = /\u06d4/.test(page.gaps.foot) ? "\u06d4" : ".";
+    if (names) same("widest gaps, groups left out", `${name}, ${names}`, page.gaps.foot.includes(": " + names + stop), true);
+    else if (locale.startsWith("en")) same("widest gaps, groups left out", name + ", nobody is named", page.gaps.foot.includes("are left out of it."), true);
     if (locale.startsWith("en")) {
       same("widest gaps, small print", name + ", weights", page.gaps.foot.includes("after allowing for the weights"), weightsOn);
-      same("widest gaps, small print", name + ", its own filter plays no part", page.gaps.foot.includes(`All groups of ${labelOf(by)} are compared`), !!filters[by]);
+      same("widest gaps, small print", name + ", its own filter plays no part", page.gaps.foot.includes(`Your filter on ${labelOf(by)} does not apply to this list.`), !!filters[by]);
     }
     if (list.length && groups.of > MOST_GROUPS) { text("widest gaps, small print", name, page.gaps.foot, MOST_GROUPS, grouped); text("widest gaps, small print", name, page.gaps.foot, groups.of, grouped); }
   }
@@ -632,7 +676,13 @@ function compareGroups(page, state, layout, by) {
       text("split by group", w, dot.title, g.value, percent); near("split by group", w, dot.at, g.value, near2); text("split by group", w + " read aloud", p.split.spoken, g.value, x => `${g.label} ${percent(x)}`);
     });
     [s.low, s.high].slice(0, p.split.ends.length).forEach((value, i) => text("split by group", `${where}, ${i ? "highest" : "lowest"} group`, p.split.ends[i], value, percent));
-    same("split by group", where + " groups named", p.split.ends.length, s.gap > 0 ? 2 : 1);
+    same("split by group", where + " groups named", p.split.ends.length, percent(s.low) === percent(s.high) ? 1 : 2);
+    /* two groups with the same share are both named, three or more are counted */
+    [s.low, s.high].slice(0, p.split.ends.length).forEach((value, i) => {
+      const level = s.enough.filter(g => percent(g.value) === percent(value)), named = level.filter(g => p.split.ends[i].includes(g.label)).length;
+      same("split by group", `${where}, ${i ? "highest" : "lowest"} group, names`, named, level.length > 2 ? 0 : level.length);
+      if (level.length > 2) text("split by group", `${where}, ${i ? "highest" : "lowest"} group, how many share it`, p.split.ends[i], level.length, grouped);
+    });
   });
 }
 
@@ -650,7 +700,7 @@ function comparePage(page, state, layout) {
   /* 5f the list of highest yes shares: questions answered by most of all interviews */
   if (page.lists.yes) ranked("highest yes", name, page.lists.yes, yesShares(yesItems).sort((a, b) => b.value - a.value), e => e.value, (row, e, where) => {
     text("highest yes", where, row.value, e.value, percent); near("highest yes", where, row.length, e.value, 1e-6); text("highest yes", where + " n", row.note, e.n, grouped);
-    if (narrowed) near("highest yes, gold line", where, row.all, share(e.item.variable, yesCodes(e.item.variable), DATA).value, near2); else same("highest yes, gold line", where, row.all, null);
+    if (narrowed) near("highest yes, thin line", where, row.all, share(e.item.variable, yesCodes(e.item.variable), DATA).value, near2); else same("highest yes, thin line", where, row.all, null);
   });
 
   /* 5g fewest answers: a plain count, weights play no part; questions that everybody answered are not
@@ -668,43 +718,13 @@ function comparePage(page, state, layout) {
 
   page.dates.forEach(d => { const n = now.filter(row => answered(d.variable, row)).length; if (n) text("valid dates", `${name}, ${d.variable}`, d.stat, n, grouped); });
 
-  /* 5h one result for each section: its highest yes share, as a sentence and beside the closed heading.
-     Where no yes/no question was answered by most, the closed heading shows the most common answer to
-     the first choice question that was, or else the median of the first number question that was. The
-     variables that form the groups (region, sector) are not a result. */
-  const design = new Set(Object.keys(layout.options).concat(layout.choices));
-  page.sections.forEach(s => {
-    const own = items.filter(i => i.section === s.id && answeredByMost(i.variable)), where = `${name}, section ${s.id}`, leftOut = yesItems.some(i => i.section === s.id && !answeredByMost(i.variable));
-    const yes = own.filter(i => yesItems.includes(i)), best = yesShares(yes), top = best.length ? best.reduce((a, b) => (b.value > a.value + 1e-9 ? b : a)) : null;
-    same("section's result", where + " sentence shown", !!s.finding, !!top);
-    let result = null;                                     // { item, value, write, isShare }
-    if (top) result = { item: top.item, value: top.value, write: percent, isShare: true };
-    else if (!yes.length) {
-      const results = own.filter(i => !design.has(i.variable)), choice = results.find(i => i.kind === "bar" || i.kind === "donut"), number = results.find(i => i.kind === "hist" || i.kind === "discrete");
-      if (choice) {
-        const codes = topAnswers(choice.variable, now), code = codes.find(c => s.peek && s.peek.name.endsWith(answerLabel(choice.variable, c))) || codes[0], r = code === undefined ? null : share(choice.variable, [code], now);
-        if (r && r.n >= SMALLEST && r.value !== null) result = { item: choice, value: r.value, write: percent, isShare: true, answer: answerLabel(choice.variable, code) };
-      } else if (number) {
-        const write = x => amount(number.variable, x), m = known(`${where}, median`, s.peek ? s.peek.value : "", median(number.variable, now), write);
-        if (m.n >= SMALLEST && m.value !== null) result = { item: number, value: m.value, write, isShare: false };
-      }
-    }
-    same("section's result", where + " shown when closed", !!s.peek, !!result);
-    if (!result || !s.peek) return;
-    if (top) { text("section's result", where, s.finding, top.value, percent); same("section's result", where + " question in the sentence", s.finding.includes(top.item.label), true); }
-    if (top && english) [s.finding, s.peek.name].forEach(t => same("section's result", where + " says that questions were left out", t.startsWith("Highest yes among widely answered questions: "), leftOut));
-    text("section's result", where, s.peek.value, result.value, result.write);
-    if (result.isShare) near("section's result", where + " bar", s.peek.length, result.value, near2); else same("section's result", where + " bar", s.peek.length, null);
-    same("section's result", `${where} is about "${result.item.label}"`, noSpaces(s.peek.name).includes(noSpaces(result.item.label.replace(/[\s?:.]+$/, ""))) && s.peek.name.includes(result.answer || ""), true);
-  });
-
-  /* 5i yes/no rows: the share printed large and the gold line */
+  /* 5h yes/no rows: the share printed large and the thin line for all interviews */
   page.yesno.forEach(p => {
     const v = cards.get(p.canvas).variable, codes = yesCodes(v), where = `${name}, ${v}`;
     if (!codes.length) return;
     const mine = share(v, codes, now), whole = share(v, codes, DATA);
     if (p.lead !== null && codes.length === 1) text("yes share printed large", where, p.lead, mine.value, percent);
-    if (narrowed && whole.value !== null) near("yes/no gold line", where, p.all, whole.value, near2); else same("yes/no gold line", where, p.all, null);
+    if (narrowed && whole.value !== null) near("yes/no thin line", where, p.all, whole.value, near2); else same("yes/no thin line", where, p.all, null);
   });
 
   page.families.filter(f => f.members.every(v => yesCodes(v).length === 1 && yesCodes(v)[0] === yesCodes(f.members[0])[0])).forEach(f => f.members.forEach((v, i) => {
@@ -713,21 +733,9 @@ function comparePage(page, state, layout) {
 
   page.charts.forEach(c => (c.kind === "hist" || c.kind === "discrete" ? compareHistogram(c, now, name) : compareBars(c, now, name, narrowed)));
 
-  /* 5l the table: the gold line repeats the last row */
-  const table = CONFIG.table;
-  if (table && table.by) {
-    const rows = selected(filters, table.by), extra = weightsOn ? 2 : 1;
-    page.table.forEach((cells, r) => table.variables.forEach((v, i) => {
-      const printed = cells[i + extra];
-      if (printed === null || printed === undefined) return;
-      const spec = String((table.stats || [])[i] || "auto"), code = spec.includes(":") ? spec.split(":")[1].trim() : null, all = sum(rows.map(weightOf));
-      const value = kindOf(v) === "completion" ? 100 * sum(rows.filter(row => answered(v, row)).map(weightOf)) / all : share(v, code ? [code] : [yesCodes(v)[0] || topAnswers(v, rows)[0]], rows).value;
-      near("table gold line", `${name}, row ${r + 1}, ${v}`, printed, value, 0.051);
-    }));
-  }
 }
 
-/* 5j bar charts: every answer that has a bar of its own, in order, and the bar that merges the rest */
+/* 5i bar charts: every answer that has a bar of its own, in order, and the bar that merges the rest */
 function compareBars(c, rows, name, narrowed) {
   const v = c.variable, where = `${name}, bars of ${v}`, { list, rest } = barsOf(v, rows), base = sum(rows.filter(row => answered(v, row)).map(weightOf));
   same("bar chart drawn", where, !!c.chart, list.length > 0 && base > 0);
@@ -742,19 +750,19 @@ function compareBars(c, rows, name, narrowed) {
     near("length of a bar", w, b.length, mine.value, 1e-6);
     text("bar, small window", w, b.said, mine.raw, grouped);
     const whole = share(v, [mine.code], DATA).value;
-    if (narrowed && whole !== null) near("bar gold line (drawn)", w, b.gold === null ? "none" : b.gold, whole, 1.05 * c.chart.pixel);   // drawn on whole pixels
-    else same("bar gold line (drawn)", w, b.gold, null);
+    if (narrowed && whole !== null) near("thin line on a bar chart (drawn)", w, b.all === null ? "none" : b.all, whole, 1.05 * c.chart.pixel);   // drawn on whole pixels
+    else same("thin line on a bar chart (drawn)", w, b.all, null);
   });
   if (rest && bars[list.length]) {
     const b = bars[list.length], w = `${where}, the merged bar`;
     text("merged bar", w + ", how many answers", b.name, rest.size, x => "(" + grouped(x));
     text("merged bar", w, b.number, rest.value, percent); near("merged bar", w + " length", b.length, rest.value, 1e-6); text("merged bar", w + " small window", b.said, rest.raw, grouped);
-    same("merged bar", w + " gold line", b.gold, null);
+    same("merged bar", w + " thin line", b.all, null);
     if (locale.startsWith("en")) same("merged bar", w + " name", noSpaces(b.name).startsWith(isMulti(v) ? "Anyotherresponse(" : "Other("), true);
   } else if (!isMulti(v)) near("bars add up to 100%", where, sum(bars.map(b => b.length)), 100, 1e-6);
 }
 
-/* 5m one chart split by group in the customise window: medians in true proportion, or yes shares at the end of the rows */
+/* 5k one chart split by group in the customise window: medians in true proportion, or yes shares at the end of the rows */
 function compareSplit(rows, item, by, name) {
   const v = item.variable, where = `${name}, ${v} split by ${by} in the customise window`, isShare = !isNumber(v), source = selected({}, by);
   const groups = codesIn(by, source).filter(k => !isSpecial(by, k)).map(key => ({ label: answerLabel(by, key), rows: source.filter(row => passes(by, row, [key])) }));
@@ -772,7 +780,7 @@ function compareSplit(rows, item, by, name) {
   });
 }
 
-/* 5k histograms: every interview is in exactly one bar, a long tail is cut where the rule says,
+/* 5j histograms: every interview is in exactly one bar, a long tail is cut where the rule says,
    and the median and the mean go on using every value */
 function compareHistogram(c, rows, name) {
   const v = c.variable, where = `${name}, histogram of ${v}`, points = numbers(v, rows), total = sum(points.map(p => p[1])), write = x => amount(v, x);
@@ -786,12 +794,12 @@ function compareHistogram(c, rows, name) {
   const drawn = points.length > (c.kind === "hist" ? 1 : 0) && total > 0;
   same("histogram drawn", where, !!c.chart, drawn);
   if (!drawn || !c.chart) return;
-  const { bars, axis, above, gold, pixel } = c.chart, small = 1e-6 * total, last = bars[bars.length - 1], ordinary = bars.filter(b => !b.last);
+  const { bars, axis, above, median: line, pixel } = c.chart, small = 1e-6 * total, last = bars[bars.length - 1], ordinary = bars.filter(b => !b.last);
 
   near("histogram holds every interview", where + ", all bars together", sum(bars.map(b => b.height)), total, small);
   const label = above.find(t => t.toLowerCase().startsWith(((CONFIG.strings || {}).median || "median").toLowerCase()));
   text("median written on the chart", where, label || "(nothing)", m.value, write);
-  near("median line (drawn)", where, gold === null ? "none" : gold, m.value, pixel);
+  near("median line (drawn)", where, line === null ? "none" : line, m.value, pixel);
 
   const rule = longTail(points), cut = bars.some(b => b.last);
   same("long tail cut", where, cut, !!(rule && (cut ? rule.cut || rule.or : rule.cut && rule.or)));
@@ -847,8 +855,9 @@ function chooseStates(layout) {
   /* one group too small to show while two others are not */
   const thin = by && pairs.map(p => p.f).filter(f => !f[by]).find(f => { const n = groupsOf(by, selected(f, by)).shown.map(g => g.rows.length); return n.some(x => x > 0 && x < SMALLEST) && n.filter(x => x >= 2 * SMALLEST).length > 1; });
   sets.push(thin);
-  /* a group picked that is too small to be one of the six shown */
-  const many = names.find(v => options[v].length > MOST_GROUPS);
+  /* a group picked that is too small to be one of the six shown, and one that is not among the twelve in an opened figure */
+  const many = names.find(v => options[v].length > MOST_GROUPS), most = names.find(v => options[v].length > IN_FIGURE);
+  if (most && most !== many) sets.push({ [most]: [options[most].slice().sort((a, b) => left({ [most]: [a] }) - left({ [most]: [b] }))[0]] });
   if (many) sets.push({ [many]: [options[many].slice().sort((a, b) => left({ [many]: [a] }) - left({ [many]: [b] }))[0]] });
   const states = [], seen = new Set();
   sets.filter(Boolean).forEach((filters, i) => [true, false].forEach(weights => [false, true].forEach(usd => {
@@ -935,7 +944,7 @@ function listQuestions(sections) {
       }
     }
     /* before anything is pressed: the groups the page starts with */
-    const start = await first.tab.evaluate(readGroups), menu = start.menus.band || start.menus.gaps;
+    const start = await first.tab.evaluate(readGroups), menu = start.menus.figure || start.menus.gaps;
     if (menu) same("compare by", "the choice a page starts with", menu.value, by);
     const more = await Promise.all([1, 2, 3].slice(0, Math.max(0, states.length - 1)).map(open));
     await Promise.all([first, ...more].map(page => work(page.tab)));

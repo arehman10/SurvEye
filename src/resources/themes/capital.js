@@ -1,13 +1,13 @@
-/* Capital: a deep navy band with the survey's title, the headline figures split by
-   group in solid bars, and a picture of where the interviews are; white
-   cards on a cool page. Gold is kept for one thing: everybody together (or the
-   median). calm.js supplies the three lists and the order of the results. Every
+/* Capital: a teal strip with the survey's title, a few key figures on a sand page,
+   and everything else closed until the reader asks for it. One colour stands for
+   the data; groups get colours of their own only where they stand side by side in
+   one chart. theme-kit.js supplies the three lists and the order of the results. Every
    number shown here comes from the engine or from SurvEyeKit. */
 
 /* ---- 0 safety ----
    Capital moves parts of the page about. Before it does, the order and the
-   attributes of everything are noted. If any step fails, in this file, in
-   calm.js or in kit.js, the page is put back as it was, the look is taken off,
+   attributes of everything are noted. If any step fails, in this file or in
+   theme-kit.js, the page is put back as it was, the look is taken off,
    and the engine's own cards work as if no theme had been asked for. */
 (function(look){
   "use strict";
@@ -26,8 +26,8 @@
   }
   note(body);
   try{
-    if(!Element.prototype.replaceChildren||!Element.prototype.toggleAttribute||!window.Map||!window.Path2D)throw new Error("This browser is older than the look needs");
-    if(!K||!window.SurvEyeCalm)throw window.SurvEyeProblem||new Error("kit.js or calm.js is missing");
+    if(!Element.prototype.replaceChildren||!Element.prototype.toggleAttribute||!window.Map)throw new Error("This browser is older than the look needs");
+    if(!K||!window.SurvEyeCalm)throw window.SurvEyeProblem||new Error("theme-kit.js is missing");
     body.setAttribute("data-cp-ready","");look(K);
   }catch(problem){
     if(K)K.stop();putBack();body.removeAttribute("data-surveye-finish");
@@ -35,134 +35,174 @@
   }
 })(function(K){
   "use strict";
-  /* the words calm.js and this file add, for the engine's two other languages */
+  /* the words theme-kit.js and this file add, for the engine's two other languages */
   K.words({
-    arabic:{glance:"نظرة سريعة",highestYes:"أعلى نسب الإجابة بنعم",widestGaps:"أكبر الفروق بين المجموعات",fewest:"أقل الأسئلة إجابات",compareBy:"المقارنة حسب",tooFew:"أقل من 10 إجابات في هذا الاختيار.",allAnswered:"أُجيب عن كل سؤال في جميع هذه المقابلات.",
+    arabic:{glance:"أبرز النتائج",highestYes:"أعلى نسب الإجابة بنعم",widestGaps:"أكبر الفروق بين المجموعات",fewest:"أقل الأسئلة إجابات",compareBy:"المقارنة حسب",tooFew:"أقل من 10 إجابات في هذا الاختيار.",allAnswered:"أُجيب عن كل سؤال في جميع هذه المقابلات.",
       yesFootW:"النسبة المرجّحة من الإجابات الصالحة.",yesFoot:"النسبة من الإجابات الصالحة.",yesOut:"لا تشمل القائمة الأسئلة التي أجابت عنها أقل من 9 من كل 10 مقابلات.",points:"{n} نقطة",noGaps:"لا توجد إجابات كافية في كل مجموعة للمقارنة.",rawCount:"المقابلات",restAnswered:"أُجيب عن كل سؤال آخر في جميع هذه المقابلات.",fewNoneOne:"سؤال واحد بلا أي إجابة في هذا الاختيار، ولا يظهر في القائمة.",fewNone:"{n} من الأسئلة بلا أي إجابة في هذا الاختيار، ولا تظهر في القائمة.",
-      gapsFoot:"نسب الإجابة بنعم، بالنقاط المئوية. لم تُختبر إحصائيًا: الفروق بين المجموعات الصغيرة كثيرًا ما تنشأ بالصدفة.",gapsFew:"لا تشمل المجموعات التي لديها أقل من {n} إجابة.",gapsFewW:"لا تشمل المجموعات التي لديها أقل من {n} إجابة بعد مراعاة الأوزان.",gapsEvery:"تُقارن كل المجموعات حسب {name}، حتى التي استبعدتها بعوامل التصفية.",gapsLargest:"تُقارن أكبر {n} من أصل {all} مجموعة فقط.",goldGroups:"الخط الذهبي: كل المجموعات معًا.",ofShown:"من أصل {of} مقابلة",fewFoot:"عدد الإجابات الصالحة دون ترجيح. غالبًا أسئلة متابعة طُرحت على بعض المنشآت فقط. اقرأ هذه النتائج بحذر.",above:"{value} فأكثر",aboveTo:"{value} فأكثر، حتى {max}",below:"{low} إلى أقل من {high}",secMost:"{label}: {answer}",
-      yesNo:"أسئلة نعم أو لا",written:"إجابات مكتوبة",secBest:"أعلى نسبة نعم: {label}، {share}",secTop:"أعلى نسبة نعم: {label}",secBestMost:"أعلى نسبة نعم بين الأسئلة التي أُجيب عنها في معظم المقابلات: {label}، {share}",secTopMost:"أعلى نسبة نعم بين الأسئلة التي أُجيب عنها في معظم المقابلات: {label}",bySection:"النتائج حسب القسم",openMap:"فتح الخريطة",filterTo:"إظهار {name} فقط",allGroups:"الكل معًا",allOther:"الكل معًا، مع عوامل التصفية الأخرى",
-      allWas:"كل المقابلات: {value}",fewGroup:"أقل من 10 إجابات",goldAll:"الخط الذهبي: كل المقابلات، دون عوامل تصفية",goldTotal:"الخط الذهبي: الصف الأخير، الكل معًا",order:"الترتيب",asAsked:"كما في الاستبيان",highest:"الأعلى أولًا",
-      splitBy:"التقسيم حسب: {name}",onlyShowing:"المعروض فقط",remove:"إزالة {name}",search:"بحث: {text}",clearAll:"إزالة الكل",largest:"أكبر {n} من أصل {all} مجموعة",allSections:"كل الأقسام",found:"{n} من الرسوم، انتقل إلى الأول",foundOne:"رسم واحد، انتقل إليه",foundNone:"لا يوجد رسم مطابق. جرّب أحرفًا أقل أو اسم متغير."},
-    urdu:{glance:"ایک نظر میں",highestYes:"ہاں کے سب سے زیادہ جوابات",widestGaps:"گروہوں کے درمیان سب سے بڑا فرق",fewest:"سب سے کم جوابات والے سوالات",compareBy:"موازنہ بلحاظ",tooFew:"اس انتخاب میں 10 سے کم جوابات ہیں۔",allAnswered:"ان تمام انٹرویوز میں ہر سوال کا جواب موجود ہے۔",
+      gapsFoot:"نسب الإجابة بنعم، بالنقاط المئوية. لم تُختبر إحصائيًا: الفروق بين المجموعات الصغيرة كثيرًا ما تنشأ بالصدفة.",gapsFew:"لا تشمل المجموعات التي لديها أقل من {n} إجابة.",gapsFewW:"لا تشمل المجموعات التي لديها أقل من {n} إجابة بعد مراعاة الأوزان.",gapsEvery:"عامل التصفية الذي اخترته على {name} لا يسري على هذه القائمة.",gapsLargest:"تُقارن أكبر {n} من أصل {all} مجموعة فقط.",ofShown:"من أصل {of} مقابلة",fewFoot:"عدد الإجابات الصالحة دون ترجيح. غالبًا أسئلة متابعة طُرحت على بعض المنشآت فقط. اقرأ هذه النتائج بحذر.",above:"{value} فأكثر",aboveTo:"{value} فأكثر، حتى {max}",below:"{low} إلى أقل من {high}",
+      yesNo:"أسئلة نعم أو لا",written:"إجابات مكتوبة",bySection:"كل الأسئلة حسب القسم",filterTo:"إظهار {name} فقط",allGroups:"الكل معًا",allOther:"الكل معًا، مع عوامل التصفية الأخرى",
+      allWas:"كل المقابلات: {value}",fewGroup:"أقل من 10 إجابات",thinAll:"الخط الرفيع: كل المقابلات، دون عوامل تصفية",order:"الترتيب",asAsked:"كما في الاستبيان",highest:"الأعلى أولًا",
+      rangeTo:"من {low} إلى {high}",byGroup:"حسب {name}",sameGroup:"المجموعات هنا هي إجابات هذا السؤال نفسه. اختر مجموعات أخرى للمقارنة.",
+      splitBy:"التقسيم حسب: {name}",onlyShowing:"المعروض فقط",remove:"إزالة {name}",search:"بحث: {text}",clearAll:"إزالة الكل",nGroups:"{n} مجموعات",largest:"أكبر {n} من أصل {all} مجموعة",largestAnd:"أكبر {n} من أصل {all} مجموعة، ومعها المجموعات التي اخترتها",otherAnswers:"إجابات أخرى",allSections:"كل الأقسام",found:"{n} من الرسوم، انتقل إلى الأول",foundOne:"رسم واحد، انتقل إليه",foundNone:"لا يوجد رسم مطابق. جرّب أحرفًا أقل أو اسم متغير."},
+    urdu:{glance:"نمایاں نتائج",highestYes:"ہاں کے سب سے زیادہ جوابات",widestGaps:"گروہوں کے درمیان سب سے بڑا فرق",fewest:"سب سے کم جوابات والے سوالات",compareBy:"موازنہ بلحاظ",tooFew:"اس انتخاب میں 10 سے کم جوابات ہیں۔",allAnswered:"ان تمام انٹرویوز میں ہر سوال کا جواب موجود ہے۔",
       yesFootW:"درست جوابات کا وزنی حصہ۔",yesFoot:"درست جوابات کا حصہ۔",yesOut:"وہ سوالات شامل نہیں جن کا جواب 10 میں سے 9 سے کم انٹرویوز میں ملا۔",points:"{n} پوائنٹ",noGaps:"موازنے کے لیے ہر گروہ میں کافی جوابات نہیں ہیں۔",rawCount:"انٹرویوز",restAnswered:"باقی ہر سوال کا جواب ان تمام انٹرویوز میں موجود ہے۔",fewNoneOne:"1 سوال کا اس انتخاب میں کوئی جواب نہیں، وہ فہرست میں شامل نہیں۔",fewNone:"{n} سوالات کا اس انتخاب میں کوئی جواب نہیں، وہ فہرست میں شامل نہیں۔",
-      gapsFoot:"ہاں کے حصے، فیصد پوائنٹ میں۔ شماریاتی جانچ نہیں کی گئی: چھوٹے گروہوں کے درمیان فرق اکثر اتفاقی ہوتا ہے۔",gapsFew:"{n} سے کم جوابات والے گروہ شامل نہیں۔",gapsFewW:"وزن کا لحاظ رکھنے کے بعد {n} سے کم جوابات والے گروہ شامل نہیں۔",gapsEvery:"{name} کے تمام گروہوں کا موازنہ ہے، وہ بھی جنہیں آپ نے فلٹر سے ہٹایا ہے۔",gapsLargest:"{all} میں سے صرف سب سے بڑے {n} گروہوں کا موازنہ ہے۔",goldGroups:"سنہری لکیر: تمام گروہ ملا کر۔",ofShown:"{of} انٹرویوز میں سے",fewFoot:"درست جوابات کی تعداد، بغیر وزن کے۔ اکثر ایسے ضمنی سوالات جو صرف کچھ اداروں سے پوچھے گئے۔ ان نتائج کو احتیاط سے پڑھیں۔",above:"{value} یا زیادہ",aboveTo:"{value} یا زیادہ، {max} تک",below:"{low} سے {high} سے کم تک",secMost:"{label}: {answer}",
-      yesNo:"ہاں یا نہیں والے سوالات",written:"تحریری جوابات",secBest:"سب سے زیادہ ہاں: {label}، {share}",secTop:"سب سے زیادہ ہاں: {label}",secBestMost:"بیشتر انٹرویوز میں جواب پانے والے سوالات میں سب سے زیادہ ہاں: {label}، {share}",secTopMost:"بیشتر انٹرویوز میں جواب پانے والے سوالات میں سب سے زیادہ ہاں: {label}",bySection:"حصہ وار نتائج",openMap:"نقشہ کھولیں",filterTo:"صرف {name} دکھائیں",allGroups:"سب ملا کر",allOther:"سب ملا کر، آپ کے دوسرے فلٹروں کے ساتھ",
-      allWas:"تمام انٹرویوز: {value}",fewGroup:"10 سے کم جوابات",goldAll:"سنہری لکیر: تمام انٹرویوز، بغیر فلٹر",goldTotal:"سنہری لکیر: آخری سطر، سب ملا کر",order:"ترتیب",asAsked:"سوالنامے کی ترتیب",highest:"سب سے زیادہ پہلے",
-      splitBy:"تقسیم بلحاظ: {name}",onlyShowing:"صرف یہ دکھایا جا رہا ہے",remove:"{name} ہٹائیں",search:"تلاش: {text}",clearAll:"سب ہٹائیں",largest:"{all} میں سے سب سے بڑے {n} گروہ",allSections:"تمام حصے",found:"{n} چارٹ ملے، پہلے پر جائیں",foundOne:"1 چارٹ ملا، اس پر جائیں",foundNone:"کوئی چارٹ نہیں ملا۔ کم حروف یا متغیر کا نام آزمائیں۔"}
+      gapsFoot:"ہاں کے حصے، فیصد پوائنٹ میں۔ شماریاتی جانچ نہیں کی گئی: چھوٹے گروہوں کے درمیان فرق اکثر اتفاقی ہوتا ہے۔",gapsFew:"{n} سے کم جوابات والے گروہ شامل نہیں۔",gapsFewW:"وزن کا لحاظ رکھنے کے بعد {n} سے کم جوابات والے گروہ شامل نہیں۔",gapsEvery:"{name} پر آپ کا فلٹر اس فہرست پر لاگو نہیں ہوتا۔",gapsLargest:"{all} میں سے صرف سب سے بڑے {n} گروہوں کا موازنہ ہے۔",ofShown:"{of} انٹرویوز میں سے",fewFoot:"درست جوابات کی تعداد، بغیر وزن کے۔ اکثر ایسے ضمنی سوالات جو صرف کچھ اداروں سے پوچھے گئے۔ ان نتائج کو احتیاط سے پڑھیں۔",above:"{value} یا زیادہ",aboveTo:"{value} یا زیادہ، {max} تک",below:"{low} سے {high} سے کم تک",
+      yesNo:"ہاں یا نہیں والے سوالات",written:"تحریری جوابات",bySection:"تمام سوالات، حصہ وار",filterTo:"صرف {name} دکھائیں",allGroups:"سب ملا کر",allOther:"سب ملا کر، آپ کے دوسرے فلٹروں کے ساتھ",
+      allWas:"تمام انٹرویوز: {value}",fewGroup:"10 سے کم جوابات",thinAll:"باریک لکیر: تمام انٹرویوز، بغیر فلٹر",order:"ترتیب",asAsked:"سوالنامے کی ترتیب",highest:"سب سے زیادہ پہلے",
+      rangeTo:"{low} سے {high} تک",byGroup:"بلحاظ {name}",sameGroup:"یہاں گروہ اسی سوال کے جوابات ہیں۔ موازنے کے لیے کوئی اور گروہ چنیں۔",
+      splitBy:"تقسیم بلحاظ: {name}",onlyShowing:"صرف یہ دکھایا جا رہا ہے",remove:"{name} ہٹائیں",search:"تلاش: {text}",clearAll:"سب ہٹائیں",nGroups:"{n} گروہ",largest:"{all} میں سے سب سے بڑے {n} گروہ",largestAnd:"{all} میں سے سب سے بڑے {n} گروہ، اور آپ کے چنے ہوئے گروہ",otherAnswers:"دیگر جوابات",allSections:"تمام حصے",found:"{n} چارٹ ملے، پہلے پر جائیں",foundOne:"1 چارٹ ملا، اس پر جائیں",foundNone:"کوئی چارٹ نہیں ملا۔ کم حروف یا متغیر کا نام آزمائیں۔"}
   });
-  var C=window.SurvEyeCalm({onGroup:function(name){setBy(name);}})||{},el=K.el,D=K.D,all=K.all,say=K.say,body=document.body,root=document.documentElement,
+  var LIST=3;   /* questions in each of the three short lists */
+  var MOST=12;  /* groups in an opened figure; the line on the cards looks at the same ones */
+  var C=window.SurvEyeCalm({rows:LIST,onGroup:function(name){setBy(name);}})||{},el=K.el,D=K.D,all=K.all,say=K.say,body=document.body,root=document.documentElement,
       still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
   function q(sel,node){return(node||document).querySelector(sel);}
   function before(node,mark){if(node&&mark&&node!==mark)mark.parentNode.insertBefore(node,mark);}
   function put(node,name,value){if(value===null||value===undefined)node.style.removeProperty(name);else node.style.setProperty(name,value);}
   function filtered(){return K.rows().length!==DATA.length;}
   function memo(fn){var kept=K.table(),mode="";return function(key){var now=D.weightsActive()+"|"+D.usdActive();if(now!==mode){kept=K.table();mode=now;}if(!(key in kept))kept[key]=fn(key);return kept[key];};}
-  var allYes=memo(function(variable){return K.yesShare(variable,DATA);});   /* the same share over all interviews, for the gold line */
+  var allYes=memo(function(variable){return K.yesShare(variable,DATA);});   /* the same share over all interviews, for the thin line */
 
-  /* pagewidth(960-2000): Capital's band, tabs and three columns need 1240 pixels, so a smaller number counts as 1240 */
+  /* pagewidth(960-2000): the rows of yes/no questions stand in two columns, which need 1240 pixels, so a smaller number counts as 1240 */
   var pageWidth=+body.getAttribute("data-surveye-page-width")||0;if(pageWidth)put(body,"--page",Math.max(1240,Math.min(2000,pageWidth))+"px");
   var main=q("main"),topbar=q(".topbar"),band=q(".topbar .wrap"),hero=q("#overview"),inner=q(".hero-inner"),controls=q("#dashboard-controls"),nav=q("#section-nav"),
-      toolbar=q(".controls-toolbar"),product=q(".product"),badge=q(".badge"),eyebrow=q(".eyebrow"),notice=q(".notice"),toggle=q("#theme-toggle"),
-      by=K.defaultGroup(),MAP=CONFIG.map||null,mapBy=MAP&&MAP.by||null;
+      toolbar=q(".controls-toolbar"),badge=q(".badge"),notice=q(".notice"),toggle=q("#theme-toggle"),by=K.defaultGroup();
 
   var chipBoxes=all(".chip[data-filter]");
   function canFilter(variable,key){return chipBoxes.some(function(c){return c.getAttribute("data-filter")===variable&&(key===undefined||c.getAttribute("data-value")===""+key);});}
   function tone(variable,key){return"var("+K.groupToken(variable,key)+")";}
-  /* a region's name with its colour; where the page has that filter it is a button */
-  function region(variable,key,label,more){
-    var live=canFilter(variable,key),attrs={type:live?"button":null,class:"cp-place","data-by":variable,"data-key":key,"aria-pressed":live?"false":null,title:live?say("filterTo","Show only {name}",{name:label}):null,style:{"--c":tone(variable,key)},
-      onclick:live?function(){light(null);K.toggleFilter(variable,key);if(more)more();}:null};
-    return el(live?"button":"span",attrs,el("i"),el("span",null,label));
+  /* the name of a group; where the page has that filter it is a button that shows only this group */
+  function groupName(variable,key,label,more){
+    var live=canFilter(variable,key),attrs={type:live?"button":null,class:"cp-place","data-by":variable,"data-key":key,"aria-pressed":live?"false":null,title:live?say("filterTo","Show only {name}",{name:label}):null,
+      onclick:live?function(){K.toggleFilter(variable,key);if(more)more();}:null};
+    return el(live?"button":"span",attrs,label);
   }
-  function light(key,variable){   /* pointing at a region picks it out in the bars and on the map together */
-    var inBars=key!==null&&variable===by;
-    all(".cp-bars",band).forEach(function(grid){grid.toggleAttribute("data-lit",inBars);all("[data-key]",grid).forEach(function(n){n.toggleAttribute("data-hot",inBars&&n.getAttribute("data-key")===key);});});
-    if(minimap)minimap.light(variable===mapBy?key:null);
-  }
-  function lights(node,variable){node.addEventListener("pointerover",function(event){var hit=event.pointerType==="mouse"&&event.target.closest("[data-key]");light(hit?hit.getAttribute("data-key"):null,variable||by);});node.addEventListener("pointerleave",function(){light(null);});}
 
-  /* ---- 1 the band ---- */
-  function proxy(input){   /* a second switch for the same setting; the engine's own is in the filter panel */
-    if(!input||!input.closest(".mode-toggle"))return null;
-    var node=el("button",{type:"button",class:"cp-switch",role:"switch",disabled:input.disabled,onclick:function(){input.click();}},el("i",{"aria-hidden":"true"}),el("span",null,input.closest(".mode-toggle").textContent.trim()));
-    function sync(){node.setAttribute("aria-checked",input.checked?"true":"false");}
-    input.addEventListener("change",sync);K.onUpdate(sync);sync();return node;
-  }
-  var figures=C.highlights||C.kpis,headline=q(".hero h1");
-  if(headline&&headline.textContent.trim().length>44)headline.setAttribute("data-long","");   /* a long title is set smaller, so that the figures stay on the first screen */
+  /* ---- 1 the strip: the title and three small tools ---- */
+  var headline=q(".hero h1"),figures=C.highlights||C.kpis;
+  /* the engine's own sharing note is small print for the foot of the page; a note the author wrote stays under the title */
+  var USUAL=["Internal working dashboard. Review disclosure risk before sharing.","لوحة عمل داخلية. راجع مخاطر الإفصاح قبل المشاركة.","اندرونی ورکنگ ڈیش بورڈ۔ شیئر کرنے سے پہلے افشا کے خطرے کا جائزہ لیں۔"],
+      usual=!!notice&&USUAL.indexOf((q("span",notice)||notice).textContent.trim())>=0;
+  if(headline&&headline.textContent.trim().length>60)headline.setAttribute("data-long","");
   if(band&&hero&&inner){
-    var tools=el("div",{class:"cp-tools"},[proxy(q("#weight-toggle")),proxy(q("#usd-toggle")),q("#copy-view"),q("#download-data"),toggle].filter(Boolean));
-    band.appendChild(el("div",{class:"cp-top"},el("div",{class:"cp-kind"},[badge,eyebrow].filter(Boolean)),tools));
-    band.appendChild(hero);
-    if(product||notice)band.appendChild(el("div",{class:"cp-facts"},[product,notice].filter(Boolean)));
-    if(figures){   /* up to four figures stand in one row; five or six in rows of three, each with its bars beside it */
-      var many=figures.children.length;figures.classList.add("cp-figures");figures.setAttribute("data-cols",many>4?3:many);if(many===5)figures.setAttribute("data-five","");band.appendChild(figures);}
+    var tools=el("div",{class:"cp-tools"},[q("#copy-view"),q("#download-data"),toggle].filter(Boolean));
+    all("button",tools).forEach(function(button){if(!button.title)button.title=button.textContent.trim();});   /* the tools are pictures; the pointer brings the words */
+    if(badge&&badge.classList.contains("sim")&&headline)inner.insertBefore(badge,headline);   /* "simulated data" is never small print */
+    band.appendChild(hero);band.appendChild(tools);
   }
 
-  /* each headline figure split by group: one solid bar each, always in the same
-     order, and a gold line where all of them together stand */
-  var allFigures=memo(function(v){return D.highlight(v,DATA).value;}),
-  strips=!by?[]:all(".cp-figures .highlight").map(function(node){
-    var v=node.getAttribute("data-variable"),item=K.indicators().filter(function(i){return i.variable===v;})[0]||(META[v]?{id:"figure-"+v,variable:v,kind:META[v].kind,label:K.labelOf(v)}:null),name=q(".highlight-label",node);
-    if(item&&name&&/(\u2026|\.\.\.)$/.test(name.textContent.trim()))name.textContent=item.label;   /* the engine cuts a long question; there is room for all of it */
-    if(!item||!/^(yesno|bar|donut|hist|discrete)$/.test(item.kind))return null;
-    var was=el("p",{class:"cp-was"}),grid=el("div",{class:"cp-bars",role:"img"}),mean=el("b",{class:"cp-mean"}),none=el("p",{class:"cp-none",hidden:true},say("noGaps","Not enough answers in each group to compare."));[was,grid,none].forEach(function(n){node.appendChild(n);});grid.appendChild(mean);lights(grid);
-    return{item:item,grid:grid,mean:mean,was:was,none:none,rows:K.table()};
-  }).filter(Boolean),keyRow=null,byPick=null;
-  /* over all interviews: the same statistic, and for a choice question the share of the same answer */
+  /* ---- 2 the key figures ----
+     A card shows the number, what it is, and the lowest and the highest group.
+     A click opens the comparison of all groups below the cards, one at a time. */
+  var LIVE=/^(yesno|bar|donut|hist|discrete)$/;
+  function isNumber(item){return item.kind==="hist"||item.kind==="discrete";}
+  /* The short name the author gave a variable in tablelabels() also names its card, but only
+     when that column of the table shows the same statistic as the card: a median for a
+     number, the yes share for a yes/no question. Otherwise the question itself is printed. */
+  function shortName(variable){
+    var t=CONFIG.table,i=t&&t.enabled?(t.variables||[]).indexOf(variable):-1,name=i<0?"":((t.labels||[])[i]||"").trim(),stat=i<0?"":((t.stats||[])[i]||"auto")+"",m=META[variable]||{},yes=(m.affirmative||[]).map(String);if(!name)return"";
+    if(m.kind==="hist"||m.kind==="discrete")return/^(auto|median)$/i.test(stat)?name:"";
+    if(m.kind!=="yesno"||yes.length!==1)return"";
+    var code=/^share:/i.test(stat)?stat.slice(6).trim():/^(auto|share)$/i.test(stat)?yes[0]:null;
+    return code!==null&&(code===yes[0]||code.toLowerCase()===(D.labelFor(variable,yes[0])+"").toLowerCase())?name:"";
+  }
+  var allFigures=memo(function(v){return D.highlight(v,DATA).value;}),chosen=null,byPick=null,
+  cards=all(".highlight-grid>.highlight").map(function(node){
+    var v=node.getAttribute("data-variable"),item=K.indicators().filter(function(i){return i.variable===v;})[0]||(META[v]?{id:"figure-"+v,variable:v,kind:META[v].kind,label:K.labelOf(v)}:null),
+        value=q(".highlight-value",node),label=q(".highlight-label",node),detail=q(".highlight-detail",node);if(!value||!label||!detail)return null;
+    var whole=item&&/(\u2026|\.\.\.)$/.test(label.textContent.trim())?item.label:label.textContent.trim(),name=shortName(v)||whole,   /* the engine cuts a long question; there is room for all of it */
+        live=!!(by&&item&&LIVE.test(item.kind)),word=D.tr("median","median"),line=el("div",{class:"cp-line"});
+    label.textContent=name;
+    var box=el(live?"button":"div",{type:live?"button":null,class:"cp-fig",title:name===whole?null:whole,"aria-expanded":live?"false":null,"aria-controls":live?"cp-one":null,onclick:live?function(){choose(card);}:null},
+      el("div",{class:"cp-value"},value,item&&isNumber(item)&&name.toLowerCase().indexOf(word.toLowerCase())<0&&!/\bmedian\b/i.test(name)?el("small",null,word):null),label,detail,line);
+    /* a yes share and a median are clear from the name; of a choice question the card also says which answer is counted */
+    node.toggleAttribute("data-detail",!item||!(item.kind==="yesno"||isNumber(item)));
+    node.appendChild(box);var card={item:item,variable:v,live:live,box:box,name:name,whole:whole,value:value,detail:detail,line:line};return card;
+  }).filter(Boolean);
+  if(figures&&main){
+    var many=figures.children.length;figures.classList.add("cp-figures");figures.setAttribute("data-cols",many>4?3:many);if(many===5)figures.setAttribute("data-five","");
+    main.insertBefore(figures,main.firstChild);
+  }
+  /* over all interviews: the same statistic, and for a question with a choice of answers (one or several) the share of the same answer */
   function overAll(item){
-    if(item.kind==="hist"||item.kind==="discrete"||((META[item.variable]||{}).affirmative||[]).length)return allFigures(item.variable);
-    var now=D.categorical(item.variable,K.rows(),false),top=now.keys.slice().sort(function(a,b){return now.counts[b]-now.counts[a];})[0],whole=D.categorical(item.variable,DATA,false);
+    var meta=META[item.variable]||{},many=meta.multi===true||meta.kind==="multibar";
+    if(!many&&(isNumber(item)||(meta.affirmative||[]).length||!LIVE.test(item.kind)))return allFigures(item.variable);
+    var now=D.categorical(item.variable,K.rows(),many),top=now.keys.slice().sort(function(a,b){return now.counts[b]-now.counts[a];})[0],whole=D.categorical(item.variable,DATA,many);
     return top===undefined||!(whole.total>0)?null:D.pct(100*(whole.counts[top]||0)/whole.total);
   }
-  /* the currency stands in the large figure; beside each bar it would only take the bar's room */
+  /* the currency stands beside the large figure; at each group it would only take the room */
   function plain(variable,text){var code=D.currencyCode(variable);return code&&text.indexOf(code+" ")===0?text.slice(code.length+1):text;}
-  function paintStrips(){
+  function printed(c,variable,value){return c.type==="share"?D.pct(value):plain(variable,D.metricFmt(variable,value,2));}
+  function paintFigures(){
     var on=filtered();
-    /* "valid n=1,300" stays on one line; the words remain the engine's */
-    all(".cp-figures .highlight-detail").forEach(function(line){var words=line.textContent,at=words.lastIndexOf("\u00b7")+1;if(at>1&&words.length-at<26&&!line.children.length)line.replaceChildren(words.slice(0,at)+" ",el("span",{class:"cp-keep"},words.slice(at+1)));});
-    strips.forEach(function(s){
-      var whole=on?overAll(s.item):null;s.was.hidden=!whole;if(whole)s.was.textContent=say("allWas","All interviews: {value}",{value:whole});
-      var c=K.compare(s.item,by),ok=c&&c.gap!==null&&c.overall!==null;s.grid.hidden=!ok;s.none.hidden=ok||s.item.variable===by;if(!ok)return;
-      var share=c.type==="share",top=share?100:Math.max(c.hi.value,c.overall,0),low=share?0:Math.min(0,c.lo.value);
-      function text(v){return share?D.pct(v):plain(s.item.variable,D.metricFmt(s.item.variable,v,2));}
-      function at(v){return Math.max(0,Math.min(100,100*(v-low)/((top-low)||1)));}
-      var seen=K.table(),any=(D.getFilters()[by]||[]).length>0,told=[];   /* a filter on a group that is not among the six shown leaves all six pale */
-      c.groups.forEach(function(g,i){
-        var none=g.small||g.value===null,row=s.rows[g.key],words=none?say("fewGroup","fewer than 10 answers"):text(g.value);seen[g.key]=1;told.push(g.label+" "+words);
-        if(!row){row=s.rows[g.key]={fill:el("i")};row.lane=el("span",{class:"cp-lane","data-key":g.key,style:{"--c":tone(by,g.key)}},row.fill);row.num=el("span",{class:"cp-num","data-key":g.key});s.grid.appendChild(row.lane);s.grid.appendChild(row.num);}
-        [row.lane,row.num].forEach(function(n){n.style.gridRow=""+(i+1);n.title=g.label+" "+words;n.toggleAttribute("data-off",any&&!g.selected);});
-        row.lane.toggleAttribute("data-none",none);row.num.textContent=none?"\u2013":text(g.value);
-        put(row.fill,"--from",at(none?0:Math.min(0,g.value)).toFixed(2)+"%");put(row.fill,"--len",(none?0:Math.abs(at(g.value)-at(0))).toFixed(2)+"%");
-      });
-      Object.keys(s.rows).forEach(function(key){if(!seen[key]){s.rows[key].lane.remove();s.rows[key].num.remove();delete s.rows[key];}});
-      s.mean.style.gridRow="1 / span "+c.groups.length;put(s.mean,"--at",at(c.overall).toFixed(2)+"%");s.mean.title=say("allGroups","All together")+" "+text(c.overall);
-      s.grid.setAttribute("aria-label",c.byLabel+": "+told.join(", ")+". "+say("allGroups","All together")+" "+text(c.overall));
+    cards.forEach(function(f){
+      var code=D.currencyCode(f.variable),words=f.value.textContent,c=f.live?K.compare(f.item,by,MOST):null,was=on&&f.item?overAll(f.item):null;
+      if(code&&words.indexOf(code+" ")===0&&!f.value.children.length)f.value.replaceChildren(el("small",null,code)," "+words.slice(code.length+1));
+      /* while a filter is on, the line gives the same figure for all interviews; otherwise the lowest and the
+         highest group, unless there are groups that were not looked at */
+      var low=!on&&c&&c.gap>0&&!c.hidden?printed(c,f.variable,c.lo.value):"",high=low?printed(c,f.variable,c.hi.value):"";
+      f.line.replaceChildren();if(was)f.line.textContent=say("allWas","All interviews: {value}",{value:was});else if(low!==high)f.line.appendChild(fromTo(c,f.variable,low,high));
     });
   }
-  /* the gold line keeps every filter except the one on the groups themselves */
-  function allTogether(){var set=D.getFilters(),other=Object.keys(set).some(function(v){return v!==by&&set[v].length;});return el("span",{class:"cp-all"},other?say("allOther","All together, with your other filters"):say("allGroups","All together"));}
-  if(strips.length){   /* the key to the colours, for pages and widths without the small map */
-    keyRow=el("div",{class:"cp-keyrow",role:"group","aria-label":K.labelOf(by)});
-    figures.parentNode.insertBefore(keyRow,figures);lights(keyRow);
+  /* "Northern 53.8% to Western 77.3%". Where several groups share the lowest or the highest value as
+     it is printed, no group is named: "By Region: 9 to 13". A name and its number stay in one line. */
+  function fromTo(c,variable,low,high){
+    var ends={low:low,high:high},alone=true,line=el("span"),shown=c.groups.filter(function(g){return !g.small&&g.value!==null&&isFinite(g.value);}).map(function(g){return printed(c,variable,g.value);});
+    [low,high].forEach(function(text){if(shown.filter(function(other){return other===text;}).length>1)alone=false;});
+    if(alone)ends={low:c.lo.label+" "+low,high:c.hi.label+" "+high};else add(line,say("byGroup","By {name}",{name:c.byLabel})+": ");
+    say("rangeTo","{low} to {high}").split(/(\{low\}|\{high\})/).forEach(function(part){var end=ends[part.replace(/[{}]/g,"")];add(line,part.charAt(0)==="{"?el("span",{class:"cp-pair"},end):part);});
+    return line;
+  }
+  function add(node,child){node.appendChild(typeof child==="object"?child:document.createTextNode(child));}
+  /* one figure, all its groups */
+  var oneTitle=el("h2",{id:"cp-one-title"}),oneNote=el("p"),bars=el("div",{class:"cp-bars"}),none=el("p",{class:"cp-none",hidden:true}),few=el("p",{class:"cp-few",hidden:true}),byWords=el("span"),
+      one=el("section",{class:"cp-one",id:"cp-one","aria-labelledby":"cp-one-title",hidden:true}),lanes=K.table(),told="";
+  if(cards.some(function(f){return f.live;})&&figures){
     var choices=K.groupVariables();
-    if(choices.length>1){byPick=el("select",{class:"cp-by",onchange:function(){setBy(byPick.value);}},choices.map(function(v){return el("option",{value:v},K.labelOf(v));}));byPick.value=by;
-      band.insertBefore(el("label",{class:"cp-byline"},el("span",null,say("compareBy","Compare by")),byPick),keyRow);band.setAttribute("data-choice","");}
+    if(choices.length>1){byPick=el("select",{class:"cp-by",onchange:function(){setBy(byPick.value);}},choices.map(function(v){return el("option",{value:v},K.labelOf(v));}));byPick.value=by;}
+    [el("header",null,el("div",null,oneTitle,oneNote),byPick?el("label",null,el("span",null,say("compareBy","Compare by")),byPick):el("p",{class:"cp-byname"},byWords)),bars,none,few].forEach(function(n){one.appendChild(n);});
+    figures.parentNode.insertBefore(one,figures.nextSibling);
   }
-  function fewer(set){return set.hidden?el("span",{class:"cp-few"},say("largest","The {n} largest of {all} groups",{n:set.list.length,all:set.list.length+set.hidden})):null;}
-  function fillKey(box,variable,list,tail){   /* rebuilt only when the groups or the words after them change */
-    var now=JSON.stringify([list.map(function(g){return g.key;}),tail.map(function(n){return n&&n.textContent;})]);if(box.told===now)return;box.told=now;
-    all(".cp-place,.cp-all,.cp-few",box).forEach(function(n){n.remove();});var first=box.firstChild;list.map(function(g){return region(variable,g.key,g.label);}).concat(tail).forEach(function(n){if(n)box.insertBefore(n,first);});
+  function choose(card){
+    chosen=chosen===card?null:card;paintOne();
+    if(chosen&&one.getBoundingClientRect().top>window.innerHeight-140)one.scrollIntoView({block:"nearest",behavior:still?"auto":"smooth"});   /* on a phone the cards fill the screen */
   }
-  function paintKeyRow(){if(!keyRow)return;var set=K.groups(by);fillKey(keyRow,by,set.list,[allTogether(),fewer(set)]);}
-  /* One choice of groups for the whole page: the bars under the figures, the
-     widest gaps, "Split by" in the sections, and which colours stand for what. */
+  /* all groups together keeps every filter except the one on the groups themselves */
+  function together(){var set=D.getFilters(),other=Object.keys(set).some(function(v){return v!==by&&set[v].length;});return other?say("allOther","All together, with your other filters"):say("allGroups","All together");}
+  function fewer(set){
+    var count={n:set.list.length-set.extra,all:set.list.length+set.hidden};if(!set.hidden)return"";
+    return set.extra?say("largestAnd","The {n} largest of {all} groups, and those you filtered to",count):say("largest","The {n} largest of {all} groups",count);
+  }
+  function paintOne(){
+    cards.forEach(function(f){if(f.live)f.box.setAttribute("aria-expanded",f===chosen?"true":"false");});
+    one.hidden=!chosen;if(!chosen)return;
+    var item=chosen.item,v=chosen.variable,c=K.compare(item,by,MOST),ok=!!c&&c.gap!==null&&c.overall!==null,same=v===by,was=filtered()?overAll(item):null;
+    oneTitle.textContent=chosen.name;byWords.textContent=say("byGroup","By {name}",{name:K.labelOf(by)});
+    oneNote.textContent=[chosen.name===chosen.whole?"":chosen.whole,chosen.detail.textContent.trim(),was?say("allWas","All interviews: {value}",{value:was}):""].filter(Boolean).join(" \u00b7 ");
+    bars.hidden=!ok;none.hidden=ok;none.textContent=same?say("sameGroup","The groups here are the answers to this very question. Choose other groups to compare."):say("noGaps","Not enough answers in each group to compare.");
+    few.textContent=ok?fewer(K.groups(by,MOST)):"";few.hidden=!few.textContent;if(!ok)return;
+    var share=c.type==="share",top=share?100:Math.max(c.hi.value,c.overall,0),low=share?0:Math.min(0,c.lo.value,c.overall),any=(D.getFilters()[by]||[]).length>0,
+        now=JSON.stringify([by,c.groups.map(function(g){return g.key;})]);
+    function at(x){return Math.max(0,Math.min(100,100*(x-low)/((top-low)||1)));}
+    function lane(key){var i=el("i"),words=el("em");return lanes[key]={fill:i,words:words,lane:el("span",{class:"cp-lane"},i,words),num:el("b",{class:"cp-num"}),count:el("small",{class:"cp-n"})};}
+    function show(row,value,off,small,n){
+      row.count.textContent="n="+D.fmt(n,0);row.lane.toggleAttribute("data-none",small);row.words.textContent=small?say("fewGroup","fewer than 10 answers"):"";row.num.textContent=small?"\u2013":printed(c,v,value);
+      put(row.fill,"--from",at(small?0:Math.min(0,value)).toFixed(2)+"%");put(row.fill,"--len",(small?0:Math.abs(at(value)-at(0))).toFixed(2)+"%");
+      [row.name,row.lane,row.num].forEach(function(n){n.toggleAttribute("data-off",off);});
+    }
+    if(now!==told){var held=bars.contains(document.activeElement)?document.activeElement.getAttribute("data-key"):null;told=now;lanes=K.table();bars.replaceChildren();   /* the rows stay while the reader goes from figure to figure, so the bars grow and shrink */
+      c.groups.forEach(function(g){var row=lane("="+g.key);row.name=el("span",{class:"cp-who"},groupName(by,g.key,g.label)," ",row.count);[row.name,row.lane,row.num].forEach(function(n){n.setAttribute("data-key",g.key);bars.appendChild(n);});});
+      var end=lane("all");end.said=el("span");end.name=el("span",{class:"cp-who"},end.said," ",end.count);[end.name,end.lane,end.num].forEach(function(n){n.classList.add("cp-all");bars.appendChild(n);});}
+    c.groups.forEach(function(g){show(lanes["="+g.key],g.value,any&&!g.selected,g.small||g.value===null,g.n);});
+    lanes.all.said.textContent=together();show(lanes.all,c.overall,false,false,c.overallN);paintPressed();
+    if(held)(all("button.cp-place",bars).filter(function(b){return b.getAttribute("data-key")===held;})[0]||chosen.box).focus({preventScroll:true});
+  }
+  /* One choice of groups for the whole page: the line on the cards, the opened figure,
+     the widest gaps, and "Split by" in the sections. */
   function setBy(name){
-    if(name===by||K.groupVariables().indexOf(name)<0)return;light(null);var before=by;by=name;if(byPick)byPick.value=name;if(C.groupBy)C.groupBy(name);
-    strips.forEach(function(s){Object.keys(s.rows).forEach(function(key){s.rows[key].lane.remove();s.rows[key].num.remove();});s.rows=K.table();});
-    if(keyRow){keyRow.told=null;keyRow.setAttribute("aria-label",K.labelOf(by));}if(minimap)minimap.group();
-    dyeChips();boards.forEach(function(b){if(b.split)q("span",b.split).textContent=splitWords();b.rows.forEach(function(p){if(p.dots){p.dots.remove();p.ends.remove();p.dots=null;}});});
-    paintKeyRow();paintStrips();paintLists();if(split)paintSplit();if(minimap)minimap.update();paintPressed();if(dyeCharts)dyeCharts([before,by]);noteChoice();
+    if(name===by||K.groupVariables().indexOf(name)<0)return;by=name;if(byPick)byPick.value=name;if(C.groupBy)C.groupBy(name);
+    boards.forEach(function(b){if(b.split)q("span",b.split).textContent=splitWords();b.rows.forEach(function(p){if(p.dots){p.dots.remove();p.ends.remove();p.dots=null;}});});
+    paintFigures();paintOne();paintLists();if(split)paintSplit();paintPressed();noteChoice();
   }
   /* The engine writes filters, weights and currency into the address of the page, for
      "Copy view link". The choice of groups is added there as "c", 40 ms after the
@@ -175,80 +215,23 @@
   }),190);}
   function splitWords(){return say("splitBy","Split by {name}",{name:K.labelOf(by).toLowerCase()});}
 
-  /* a small picture of the interviews on the embedded outline; no tiles, no network */
-  function decode(text){var i=0,lat=0,lon=0,ring=[];
-    function delta(){var sum=0,factor=1,byte=0;do{if(i>=text.length)return null;byte=text.charCodeAt(i++)-63;sum+=(byte&31)*factor;factor*=32;}while(byte>=32);return sum%2?-(Math.floor(sum/2)+1):Math.floor(sum/2);}
-    while(i<text.length){var a=delta(),b=delta();if(a===null||b===null)return[];lat+=a;lon+=b;ring.push([lat/1e5,lon/1e5]);}return ring;}
-  var minimap=null;
-  (function(){
-    if(!MAP||!band||!(MAP.boundary||[]).length||!(MAP.maxLat>MAP.minLat)||!(MAP.maxLon>MAP.minLon))return;
-    var centre=isFinite(+MAP.lonCenter)?+MAP.lonCenter:(+MAP.minLon+ +MAP.maxLon)/2,edge=7,canvas=el("canvas",{class:"cp-land",width:1,height:1,"aria-hidden":"true"}),ctx=canvas.getContext("2d"),rings=[],points=[],hot=null,frame=0;
-    function lon360(v){v=+v;while(v-centre>180)v-=360;while(v-centre< -180)v+=360;return v;}
-    if(MAP.type==="points"||!MAP.type)DATA.forEach(function(row,i){var lat=+row._lat,lon=+row._lon;if(row._lat===null||row._lat===undefined||row._lat===""||row._lon===null||row._lon===undefined||row._lon===""||!isFinite(lat)||!isFinite(lon))return;
-      points.push({lat:lat,lon:lon360(lon),rows:[i],key:row._mapby===null||row._mapby===undefined?"":""+row._mapby,glow:0,to:1});});
-    MAP.boundary.forEach(function(feature){(feature||[]).forEach(function(code){var ring=decode(code);if(ring.length<3)return;
-      var box=[90,-90,1e9,-1e9];ring.forEach(function(p){p[1]=lon360(p[1]);box=[Math.min(box[0],p[0]),Math.max(box[1],p[0]),Math.min(box[2],p[1]),Math.max(box[3],p[1])];});rings.push({ring:ring,box:box,size:(box[1]-box[0])*(box[3]-box[2])});});});
-    /* tiny far islands without an interview would shrink the picture */
-    var biggest=Math.max.apply(null,rings.map(function(r){return r.size;}).concat([0]));
-    rings=rings.filter(function(r){return r.size>=biggest*.004||points.some(function(p){return p.lat>=r.box[0]&&p.lat<=r.box[1]&&p.lon>=r.box[2]&&p.lon<=r.box[3];});});if(!rings.length)return;
-    var view=rings.reduce(function(v,r){return[Math.min(v[0],r.box[0]),Math.max(v[1],r.box[1]),Math.min(v[2],r.box[2]),Math.max(v[3],r.box[3])];},[90,-90,1e9,-1e9]),
-        squeeze=Math.cos((view[0]+view[1])/2*Math.PI/180),wide=(view[3]-view[2])*squeeze,tall=view[1]-view[0],aspect=wide/(tall||1),H=aspect>1.05?Math.round(300/aspect):300,W=Math.round(H*aspect),scale=Math.min(W/wide,H/tall);
-    function spot(lat,lon){return[edge+(lon-view[2])*squeeze*scale,edge+(view[1]-lat)*scale];}
-    rings=rings.map(function(r){var last=null;return r.ring.map(function(p){return spot(p[0],p[1]);}).filter(function(p){if(last&&Math.abs(p[0]-last[0])+Math.abs(p[1]-last[1])<.7)return false;last=p;return true;});}).filter(function(r){return r.length>2;});
-    points=points.filter(function(p){p.at=spot(p.lat,p.lon);return p.at[0]>=0&&p.at[0]<=W+2*edge&&p.at[1]>=0&&p.at[1]<=H+2*edge;});
-    if(!rings.length)return;
-    /* interviews less than a pixel apart are one dot; with thousands of dots the picture changes at once instead of fading */
-    var cells={};points=points.filter(function(p){var cell=Math.round(p.at[0]*1.25)+"|"+Math.round(p.at[1]*1.25)+"|"+p.key;if(cells[cell]){cells[cell].rows.push(p.rows[0]);return false;}cells[cell]=p;return true;});
-    var many=points.length>1500;
-    var dpr=Math.min(3,window.devicePixelRatio||1);canvas.width=(W+2*edge)*dpr;canvas.height=(H+2*edge)*dpr;canvas.style.aspectRatio=(W+2*edge)+"/"+(H+2*edge);canvas.style.width=(W+2*edge)+"px";
-    function colour(name){return getComputedStyle(topbar).getPropertyValue(name).trim();}
-    function draw(){
-      var paint={},size=points.length>1500?1.5:points.length>600?2:2.7;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W+2*edge,H+2*edge);
-      ctx.beginPath();rings.forEach(function(ring){ring.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);});ctx.closePath();});
-      ctx.fillStyle=colour("--land");ctx.fill("evenodd");ctx.strokeStyle=colour("--coast");ctx.lineWidth=1.1;ctx.lineJoin="round";ctx.stroke();
-      if(many){   /* one stroke of the pen for each colour */
-        var dots=new Map();points.forEach(function(p){var name=p.glow?mapBy&&p.key?K.groupToken(mapBy,p.key):"--chart-blue":"--unlit",path=dots.get(name);if(!path)dots.set(name,path=new Path2D());path.rect(p.at[0]-size*.8,p.at[1]-size*.8,size*1.6,size*1.6);});
-        Array.from(dots.keys()).sort(function(a,b){return(b==="--unlit")-(a==="--unlit");}).forEach(function(name){ctx.globalAlpha=name==="--unlit"?.4:.95;ctx.fillStyle=colour(name);ctx.fill(dots.get(name));});ctx.globalAlpha=1;return;
-      }
-      points.slice().sort(function(a,b){return a.glow-b.glow;}).forEach(function(p){
-        var name=mapBy&&p.key?K.groupToken(mapBy,p.key):"--chart-blue";if(!paint[name])paint[name]=colour(name);
-        ctx.globalAlpha=.2+.75*p.glow;ctx.fillStyle=p.glow<.08?colour("--unlit"):paint[name];ctx.beginPath();ctx.arc(p.at[0],p.at[1],size*(.75+.25*p.glow),0,6.3);ctx.fill();});
-      ctx.globalAlpha=1;
-    }
-    function aim(){
-      var shown=new Uint8Array(DATA.length);K.where(K.rows()).forEach(function(i){shown[i]=1;});
-      points.forEach(function(p){p.from=p.glow;p.to=(hot===null||p.key===hot)&&p.rows.some(function(i){return shown[i];})?1:0;});
-      cancelAnimationFrame(frame);if(still||many||document.hidden){points.forEach(function(p){p.glow=p.to;});draw();return;}
-      var start=performance.now();(function step(now){var t=Math.min(1,Math.max(0,(now-start)/420)),e=1-Math.pow(1-t,3);points.forEach(function(p){p.glow=p.from+(p.to-p.from)*e;});draw();if(t<1)frame=requestAnimationFrame(step);})(start);
-    }
-    var key=el("div",{class:"cp-key"}),levels=mapBy?K.composition(mapBy).slice(0,8):[];
-    function paintKey(){var whole=mapBy?K.composition(mapBy).sort(function(a,b){return K.groupIndex(mapBy,a.key)-K.groupIndex(mapBy,b.key);}):[],list=whole.slice(0,8);if(list.length>1)fillKey(key,mapBy,list,(by===mapBy&&strips.length?[allTogether()]:[]).concat(whole.length>8?[el("span",{class:"cp-few"},say("firstOf","{n} of {all} groups named",{n:8,all:whole.length}))]:[]));}
-    /* the key under the map also explains the bars as long as both show the same groups */
-    function group(){key.told=null;paintKey();band.toggleAttribute("data-key",by===mapBy&&levels.length>1);}
-    lights(key,mapBy);
-    var open=el("a",{class:"cp-open",href:"#spatial-map",onclick:function(event){var card=q("#spatial-map");if(!card)return;event.preventDefault();card.open=true;requestAnimationFrame(function(){card.scrollIntoView({block:"start",behavior:still?"auto":"smooth"});K.settle(card,"start");});}},say("openMap","Open the map"));
-    if(q("#spatial-map"))key.appendChild(open);
-    band.appendChild(el("div",{class:"cp-map","data-shape":aspect>1.1||levels.length<2?"wide":"tall"},canvas,key));band.setAttribute("data-map","");group();
-    minimap={group:group,update:function(){paintKey();aim();},light:function(value){if(hot===value)return;hot=value;aim();}};
-  })();
-
-  /* ---- 2 one navy bar that stays: section tabs, interviews shown, filters ---- */
+  /* ---- 3 the bar that stays: all sections, interviews shown, filters ---- */
   var limits="",bar=el("div",{class:"cp-bar"}),strip=nav?q(".wrap",nav):null,actions=q(".nav-actions");
   if(topbar&&nav){
     topbar.parentNode.insertBefore(bar,topbar.nextSibling);
     bar.appendChild(el("div",{class:"cp-row"},[nav,toolbar].filter(Boolean)));if(controls)bar.appendChild(controls);
-    all("a[title]",nav).forEach(function(link){link.textContent=link.getAttribute("title");});
-    /* "H. Innovation" is broken after the word, never after the letter */
-    all("a",nav).forEach(function(link){link.textContent=link.textContent.trim().replace(/^(\S{1,4}[.):])\s+/,"$1\u00a0");});
     var toggles=q(".estimate-toggles",toolbar||undefined),rowBox=q(".control-row"),searchbox=q(".searchbox");
     if(toggles&&rowBox){if(searchbox&&searchbox.nextSibling)rowBox.insertBefore(toggles,searchbox.nextSibling);else rowBox.insertBefore(toggles,rowBox.firstChild);}
     var matched=q(".controls-summary .matched"),reset=q("#reset"),button=q("#controls-toggle"),count=q("#active-filter-count");
-    if(toolbar){[matched,rowBox?null:reset,button].forEach(function(n){if(n)toolbar.appendChild(n);});}
+    if(toolbar){[matched,button].forEach(function(n){if(n)toolbar.appendChild(n);});}
+    if(toolbar&&matched&&badge&&badge.hasAttribute("data-weight-mode-label")){   /* whether the shares are weighted stands beside the number of interviews */
+      matched.parentNode.insertBefore(badge,matched.nextSibling);
+      K.onUpdate(function(){badge.textContent=D.weightsActive()?D.tr("weightedEstimates","Weighted estimates"):D.tr("unweightedEstimates","Unweighted estimates");});}
     var spoken=el("span",{class:"sr-only",role:"status"});
     if(count&&button){count.removeAttribute("role");count.removeAttribute("aria-live");button.insertBefore(count,button.firstChild);toolbar.appendChild(spoken);}
     if(rowBox&&reset){var lead=toggles||searchbox;if(lead&&lead.parentNode===rowBox)rowBox.insertBefore(reset,lead.nextSibling);else rowBox.appendChild(reset);}
     if(reset){   /* what the page is limited to, each part removable */
-      var active=el("div",{class:"cp-active",hidden:true}),which=el("span",{class:"cp-which"}),told="";if(matched)matched.appendChild(which);
+      var active=el("div",{class:"cp-active",hidden:true}),toldActive="";
       active.appendChild(el("div",{class:"cp-active-in"}));bar.insertBefore(active,bar.children[1]||null);
       var paintActive=function(){
         var set=D.getFilters(),parts=[],find=q("#indicator-search"),text=find?find.value.trim():"";limits="";
@@ -257,7 +240,7 @@
         if(text)parts.push({name:"",items:[{label:say("search","Search: {text}",{text:text}),off:function(){find.value="";find.dispatchEvent(new Event("input",{bubbles:true}));}}]});
         /* what a search found stands next to it, because the results are further down the page */
         var found=text?K.panels().filter(function(p){return !p.el.classList.contains("hidden");}):null;
-        var now=JSON.stringify([parts,found?found.length:-1]);if(now===told)return;told=now;active.hidden=!parts.length;spoken.textContent=count&&!count.hidden?count.textContent.trim():"";which.textContent=parts.map(function(p){return p.items.map(function(i){return i.label;}).join(", ");}).join(" \u00b7 ");
+        var now=JSON.stringify([parts,found?found.length:-1]);if(now===toldActive)return;toldActive=now;active.hidden=!parts.length;spoken.textContent=count&&!count.hidden?count.textContent.trim():"";
         var box=active.firstChild;box.replaceChildren(el("span",{class:"cp-active-say"},say("onlyShowing","Showing only")));
         function after(at){return function(){paintActive();measure();var left=all("button:not(.cp-found)",box);(active.hidden||!left.length?button:left[Math.min(at,left.length-1)]).focus({preventScroll:true});};}
         var at=0;parts.forEach(function(p){box.appendChild(el("span",{class:"cp-part"},p.name?el("span",null,p.name):null,p.items.map(function(i){var done=after(at++);return el("button",{type:"button",class:"cp-off","aria-label":say("remove","Remove {name}",{name:i.label}),onclick:function(){i.off();done();}},el("span",null,i.label));})));});
@@ -266,118 +249,112 @@
       };
       K.onUpdate(paintActive);reset.addEventListener("click",function(){setTimeout(paintActive,0);});var finder=q("#indicator-search");if(finder)finder.addEventListener("input",function(){setTimeout(paintActive,0);});
     }
-    /* the filter buttons of a coloured group carry its colour */
-    dyeChips();
   }
-  function dyeChips(){chipBoxes.forEach(function(c){var v=c.getAttribute("data-filter"),on=v===by||v===mapBy;c.toggleAttribute("data-tone",on);put(c,"--c",on?tone(v,c.getAttribute("data-value")):null);});}
   function measure(){root.style.setProperty("--cp-bar",Math.round(bar.getBoundingClientRect().height)+"px");}
   if(window.ResizeObserver)new ResizeObserver(measure).observe(bar);measure();
-  /* ---- 2b section tabs that are never cut in two ----
-     First try: every name on one line. If they do not fit, the longest names go
-     over two lines, one after the other. If even that is not enough, the strip
-     shows as many whole tabs as fit, and "All sections" opens the full list. */
+  /* The engine's row of section tabs is not shown: ten names do not fit in one line.
+     "All sections" opens the same names as a list, and a click is passed on to the tab itself. */
   if(nav&&strip){
-    var tabs=all("a",strip),oneLine=[],twoLines=[],firstTab=0,tabGap=22,
-        menuButton=el("button",{type:"button",class:"cp-more",hidden:true,"aria-expanded":"false","aria-controls":"cp-sections",onclick:function(){openMenu(menu.hidden);}},el("span",null,say("allSections","All sections"))),
-        menu=el("div",{class:"cp-sections",id:"cp-sections",hidden:true});
+    var tabs=all("a",strip),
+        menuButton=el("button",{type:"button",class:"cp-more","aria-expanded":"false","aria-controls":"cp-sections",onclick:function(){openMenu(menu.hidden);}},el("span",null,say("allSections","All sections"))),
+        names=el("div",{class:"cp-names"}),menu=el("div",{class:"cp-sections",id:"cp-sections",hidden:true},names);
     nav.appendChild(menuButton);nav.parentNode.insertBefore(menu,nav.nextSibling);
-    var entries=tabs.map(function(tab){   /* the list repeats the tabs; a click is passed on to the tab itself */
-      var entry=el("a",{href:tab.getAttribute("href"),onclick:function(event){event.preventDefault();openMenu(false);tab.click();}},tab.textContent);menu.appendChild(entry);return entry;});
+    var entries=tabs.map(function(tab){
+      var entry=el("a",{href:tab.getAttribute("href"),onclick:function(event){event.preventDefault();openMenu(false);tab.click();}},(tab.getAttribute("title")||tab.textContent).trim());names.appendChild(entry);return entry;});
     var openMenu=function(show){
+      if(show&&button&&button.getAttribute("aria-expanded")==="true")button.click();   /* one at a time: the list would open below the filters */
       menu.hidden=!show;menuButton.setAttribute("aria-expanded",show?"true":"false");if(!show)return;
+      put(menu,"--room",Math.max(200,window.innerHeight-bar.getBoundingClientRect().bottom-10)+"px");
       tabs.forEach(function(tab,i){if(tab.classList.contains("active"))entries[i].setAttribute("aria-current","true");else entries[i].removeAttribute("aria-current");});
     };
     document.addEventListener("click",function(event){if(!menu.hidden&&!menu.contains(event.target)&&!menuButton.contains(event.target))openMenu(false);});
+    nav.parentNode.addEventListener("focusout",function(event){var to=event.relatedTarget;if(to&&!menu.contains(to)&&!menuButton.contains(to))openMenu(false);});
     bar.addEventListener("keydown",function(event){if(event.key==="Escape"&&!menu.hidden){openMenu(false);menuButton.focus();}});
-    /* the width of a name on one line, and on two when it is broken at the best place */
-    var measureTabs=function(){
-      var pen=document.createElement("canvas").getContext("2d"),style=getComputedStyle(tabs[0]),face=" "+style.fontSize+" "+style.fontFamily,last=tabs.length-1;
-      tabs.forEach(function(tab,i){
-        /* the marked tab is bolder and may reach a few pixels into the gaps; at the two ends there is no gap to use */
-        var words=tab.textContent.trim().split(/[ \t\n]+/);pen.font=(i===0||i===last?"700":"600")+face;
-        var best=oneLine[i]=Math.ceil(pen.measureText(words.join(" ")).width)+2;pen.font="700"+face;
-        for(var cut=1;cut<words.length;cut++)best=Math.min(best,Math.ceil(Math.max(pen.measureText(words.slice(0,cut).join(" ")).width,pen.measureText(words.slice(cut).join(" ")).width))+2);
-        twoLines[i]=best;});
-    };
-    var widthOf=function(from,to,widths){var sum=0;for(var i=from;i<=to;i++)sum+=widths[i]+(i>from?tabGap:0);return sum;};
-    var fitTabs=function(){
-      if(!oneLine.length||!nav.clientWidth||!body.hasAttribute("data-surveye-finish"))return;   /* the look was taken off, see section 0 */
-      var last=tabs.length-1,room=nav.clientWidth,widths=oneLine.slice(),full=true,active=tabs.findIndex(function(tab){return tab.classList.contains("active");});
-      [22,19,16].some(function(gap){tabGap=gap;return widthOf(0,last,widths)<=room;});
-      while(widthOf(0,last,widths)>room){   /* break the name that gains most */
-        var gain=0,which=-1;widths.forEach(function(w,i){if(w-twoLines[i]>gain){gain=w-twoLines[i];which=i;}});
-        if(which<0){full=false;break;}widths[which]=twoLines[which];}
-      [22,19].some(function(gap){var tight=tabGap;tabGap=gap;if(full&&widthOf(0,last,widths)<=room)return true;tabGap=tight;return false;});
-      menuButton.hidden=full;if(full)openMenu(false);
-      var from=0,to=last;
-      if(!full){   /* whole tabs only, and always the one being read */
-        room-=menuButton.offsetWidth+16;if(active<0)active=0;from=Math.min(firstTab,active);
-        while(from<active&&widthOf(from,active,widths)>room)from++;
-        to=active;while(to<last&&widthOf(from,to+1,widths)<=room)to++;
-        while(from>0&&widthOf(from-1,to,widths)<=room)from--;}
-      firstTab=from;tabs.forEach(function(tab,i){tab.style.width=widths[i]+"px";tab.toggleAttribute("data-two",widths[i]<oneLine[i]);});
-      put(strip,"--gap",tabGap+"px");put(strip,"width",full?null:Math.min(room,widthOf(from,to,widths))+"px");
-      var start=from?widthOf(0,from-1,widths)+tabGap:0;strip.scrollLeft=K.rtl?-start:start;
-    };
-    var fitSoon=0,refit=function(){cancelAnimationFrame(fitSoon);fitSoon=requestAnimationFrame(fitTabs);};
-    new MutationObserver(refit).observe(strip,{subtree:true,attributes:true,attributeFilter:["class"]});
-    if(window.ResizeObserver)new ResizeObserver(refit).observe(nav);window.addEventListener("resize",refit);
-    strip.addEventListener("focusin",function(event){   /* the keyboard reaches a tab outside the strip: turn to it */
-      var i=tabs.indexOf(event.target);if(i<0||menuButton.hidden)return;var widths=tabs.map(function(tab){return parseFloat(tab.style.width);}),room=strip.clientWidth,start=i;
-      while(start>0&&widthOf(start-1,i,widths)<=room)start--;if(i>=firstTab&&widthOf(firstTab,i,widths)<=room)start=firstTab;
-      strip.scrollLeft=(K.rtl?-1:1)*(start?widthOf(0,start-1,widths)+tabGap:0);});
-    measureTabs();fitTabs();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){measureTabs();fitTabs();});
   }
   /* line icons come from the style sheet in place of the typed signs; every button keeps its aria-label and title */
   all(".panel-customize,.panel-export,.controls-chevron,.chevron,.map-chevron,.searchbox .icon").forEach(function(node){node.textContent="";});
 
-  /* ---- 3 order: lists, messages, table, map, note, sections ---- */
-  var first=q("details.story"),flag=q(".flagbox"),map=q("#spatial-map"),table=q("#summary-profile"),footer=q(".footer");
-  if(flag&&first){var tail=map||table;if(tail)tail.parentNode.insertBefore(flag,tail.nextSibling);}
-  if(first){
-    var intro=el("div",{class:"cp-intro"},el("h2",null,say("bySection","Results by section")));before(intro,first);
-    if(C.kpis&&C.kpis!==figures)intro.appendChild(C.kpis);if(actions)intro.appendChild(actions);
+  /* ---- 4 order: figures, messages, and closed rows for everything else ----
+     First the three short lists, the table and the map, then all sections, then
+     the quality notes; each is one row until the reader opens it. The engine keeps details.story for its sections
+     (a search hides those without a hit), so the rows added here have a class of their own. */
+  var folds=[];
+  function closedRow(title,more,node){
+    var row=el("details",{class:"cp-fold"},el("summary",null,el("span",null,el("span",{class:"sec-title"},title),more?el("span",{class:"sec-meta"},more):null),el("span",{class:"chevron","aria-hidden":"true"})));
+    row.appendChild(node);folds.push(row);return row;
   }
-  if(footer&&main&&main.contains(footer)){var foot=el("div",{class:"cp-foot"});main.parentNode.insertBefore(foot,main.nextSibling);foot.appendChild(footer);}
+  var first=q("details.story"),flag=q(".flagbox"),map=q("#spatial-map"),table=q("#summary-profile"),footer=q(".footer"),messages=q(".messages"),glance=C.glance;
+  if(messages&&figures&&main)main.insertBefore(messages,(one.parentNode?one:figures).nextSibling);
+  if(first){
+    var intro=el("div",{class:"cp-intro"},el("h2",null,say("bySection","All questions, by section")));before(intro,first);before(q("#no-results"),first);if(actions)intro.appendChild(actions);
+    if(glance)before(closedRow(say("glance","What stands out"),C.cards.map(function(card){return card.title;}).join(" \u00b7 "),glance),intro);
+    if(table)before(closedRow((q("h2",table)||table).textContent.trim(),"",table),intro);
+    if(map)before(map,intro);
+    if(flag)first.parentNode.insertBefore(flag,K.sections()[K.sections().length-1].el.nextSibling);
+    /* the reader opens what interests them; a page of one section, and a section named in the address, start open */
+    if(K.sections().length>1)K.sections().forEach(function(s){if("#"+s.id!==location.hash)s.el.open=false;});
+    closeAgain();
+  }
+  /* A search opens every section with a hit, and the first letter finds something in all of them. When
+     the search is taken off, the sections are open or closed as they were, except the one being read. */
+  function closeAgain(){
+    var find=q("#indicator-search"),rest=null;if(!find)return;
+    function now(){return K.sections().map(function(s){return s.el.open;});}
+    var reading=null,card=null,top=0;
+    function look(){   /* before the engine brings the hidden questions back and moves the page: the section and the question in the middle of the window */
+      reading=card=null;if(!rest)return;var middle=window.innerHeight/2,near=1/0;
+      K.sections().forEach(function(s){var r=s.el.getBoundingClientRect();if(!s.el.open||!r.height||r.top>=middle||r.bottom<=middle)return;reading=s.el;
+        s.panels.forEach(function(p){var b=p.el.getBoundingClientRect(),far=Math.max(b.top-middle,middle-b.bottom,0);if(b.height&&far<near){near=far;card=p.el;}});});
+      if(card)top=card.getBoundingClientRect().top;
+    }
+    function restore(){
+      if(find.value.trim()||!rest)return;var was=rest;rest=null;
+      K.sections().forEach(function(s,i){if(s.el!==reading)s.el.open=was[i];});
+      place();if(card)window.scrollBy({top:card.getBoundingClientRect().top-top,behavior:"instant"});reading=card=null;
+    }
+    var start=now();K.onUpdate(function(){if(find.value.trim()&&!rest)rest=start;});   /* a copied link can carry a search */
+    document.addEventListener("input",function(event){if(event.target!==find)return;look();if(find.value.trim()&&!rest)rest=now();},true);
+    document.addEventListener("click",function(event){if(reset&&reset.contains(event.target))look();},true);
+    ["#expand-all","#collapse-all"].forEach(function(id){var button=q(id);if(button)button.addEventListener("click",function(){setTimeout(function(){if(rest)rest=now();},0);});});   /* the reader's own wish stays */
+    document.addEventListener("input",function(event){if(event.target===find)restore();});
+    if(reset)reset.addEventListener("click",function(){setTimeout(restore,0);});
+  }
+  if(footer&&main){   /* small print: the sharing note, what the file holds, and the engine's own lines */
+    var foot=el("div",{class:"cp-foot"}),print=el("div",{class:"cp-small"},[usual?notice:null,C.kpis&&C.kpis!==figures?C.kpis:null,badge&&!badge.classList.contains("sim")&&!badge.hasAttribute("data-weight-mode-label")?badge:null].filter(Boolean));
+    main.parentNode.insertBefore(foot,main.nextSibling);if(print.firstChild)foot.appendChild(print);foot.appendChild(footer);
+  }
 
-  /* ---- 4 the lists: region colours, a gold line, and bars that move from where they were ---- */
+  /* ---- 5 the lists: bars that move from where they were, and a thin line for all interviews ---- */
   var was={};
   function paintLists(){
-    var glance=q("#glance");if(!glance)return;var on=filtered();
+    if(!glance)return;var on=filtered(),thin=say("thinAll","Thin line: all interviews, without filters");
     all(".gl-card",glance).forEach(function(card){
-      var name=card.getAttribute("data-card"),pick=q(".gl-pick",card),group=pick?pick.value:by,list=name==="gaps"&&group?K.gaps(group,5):[],foot=q(".gl-foot",card),gold=say("goldAll","Gold line: all interviews, without filters");
-      if(name==="yes"&&on&&foot&&foot.textContent.indexOf(gold)<0)foot.textContent+=" "+gold+".";
-      all(".gl-row",card).forEach(function(row,i){
-        var item=row.surveyeItem||{},id=name+"|"+item.id,barNode=q(".gl-bar",row),fill=barNode&&q("i",barNode),range=q(".gl-range",row),c=list[i];
-        if(fill){var now=fill.style.getPropertyValue("--v");put(fill,"--was",was[id]||"0%");was[id]=now;
-          if(name==="yes"&&on){var s=item.variable&&allYes(item.variable);
-            if(s&&s.value!==null){put(barNode,"--all",s.value.toFixed(2)+"%");barNode.setAttribute("data-all","");}}}
-        if(range&&c&&c.panel.id===item.id){
-          put(range,"--lo-c","var("+K.groupToken(group,c.lo.key)+")");put(range,"--hi-c","var("+K.groupToken(group,c.hi.key)+")");
-          if(c.overall!==null)range.appendChild(el("b",{style:{"--at":c.overall.toFixed(2)+"%"}}));
-          q(".gl-note",row).replaceChildren(el("span",{class:"gl-end",style:{"--c":"var("+K.groupToken(group,c.lo.key)+")"}},c.lo.label+" "+D.pct(c.lo.value)),el("span",{class:"gl-end",style:{"--c":"var("+K.groupToken(group,c.hi.key)+")"}},c.hi.label+" "+D.pct(c.hi.value)));
-        }
+      var name=card.getAttribute("data-card"),foot=q(".gl-foot",card);
+      if(name==="yes"&&on&&foot&&foot.textContent.indexOf(thin)<0)foot.textContent+=" "+thin+".";
+      all(".gl-row",card).forEach(function(row){
+        var item=row.surveyeItem||{},id=name+"|"+item.id,barNode=q(".gl-bar",row),fill=barNode&&q("i",barNode);if(!fill)return;
+        var now=fill.style.getPropertyValue("--v");put(fill,"--was",was[id]||"0%");was[id]=now;
+        if(name==="yes"&&on){var s=item.variable&&allYes(item.variable);
+          if(s&&s.value!==null){put(barNode,"--all",s.value.toFixed(2)+"%");barNode.setAttribute("data-all","");}}
       });
     });
   }
   var pickBox=q(".gl-pick");if(pickBox)pickBox.addEventListener("change",function(){setTimeout(paintLists,0);});
 
-  /* the table: region dots, a gold line at the total, and region names that filter */
+  /* the table: the names of the groups filter. The engine writes the table again after a click, so the keyboard goes back to the same name */
+  var goBack=null;
   function paintTable(){
     var grid=q("#summary-profile-table");if(!grid||!CONFIG.table||!CONFIG.table.by)return;
-    var tb=CONFIG.table.by,levels=K.composition(tb).map(function(level){return level.key;}),rows=all("tbody tr",grid),total=rows.filter(function(r){return r.classList.contains("profile-total");})[0],marks=total?all("td",total).map(function(td){var i=q(".cell-bar i",td);return i?i.style.width:null;}):[];
-    rows.forEach(function(r,i){
-      if(r===total)return;var name=q("th",r),key=levels[i];if(key===undefined||q(".cp-place",name))return;
-      var node=region(tb,key,name.textContent,function(){requestAnimationFrame(function(){var again=all("tbody tr",grid)[i];if(again&&q("button",again))q("button",again).focus({preventScroll:true});});});
-      if(r.classList.contains("profile-selected")&&node.tagName==="BUTTON")node.setAttribute("aria-pressed","true");put(r,"--c",tone(tb,key));
-      name.replaceChildren(node);
-      all("td",r).forEach(function(td,j){var b=q(".cell-bar",td);if(b&&marks[j])b.appendChild(el("b",{style:{"--at":marks[j]}}));});
+    var tb=CONFIG.table.by,levels=K.composition(tb).map(function(level){return level.key;});
+    all("tbody tr",grid).forEach(function(r,i){
+      if(r.classList.contains("profile-total"))return;var name=q("th",r),key=levels[i];if(key===undefined||q(".cp-place",name))return;
+      name.replaceChildren(groupName(tb,key,name.textContent,function(){goBack=key;}));
     });
+    if(goBack!==null){var again=all("button.cp-place",grid).filter(function(b){return b.getAttribute("data-key")===goBack;})[0];goBack=null;if(again)again.focus({preventScroll:true});}
   }
-  if(q("#summary-profile .profile-head"))q("#summary-profile .profile-head").appendChild(el("p",{class:"cp-legend"},el("span",{class:"cp-gold"},say("goldTotal","Gold line: the last row, all together"))));
 
-  /* ---- 5 a section: one row of charts, the yes/no board, then the other charts ---- */
-  var boards=[],dyeCharts=null;
+  /* ---- 6 a section: one row of charts, the yes/no board, then the other charts ---- */
+  var boards=[];
   /* the page shortens long questions and filter names; there is room to print them whole */
   all(".panel-title,.chip").forEach(function(title){var whole=title.getAttribute("title");if(whole&&/(\u2026|\.\.\.)$/.test(title.textContent.trim())&&whole.length>=title.textContent.trim().length)title.textContent=whole;});
   K.sections().forEach(function(section){
@@ -385,11 +362,11 @@
     section.panels.forEach(function(p){p.at=section.panels.indexOf(p);if(!p.el.hasAttribute("data-row")){
       if(/^(hist|discrete|bar|multibar|donut|date)$/.test(p.kind)){p.el.setAttribute("data-cell","");var name=q(".varbadge",p.el),line=q(".panel-meta",p.el);if(name&&line)line.appendChild(name);}}});
     var rows=section.panels.filter(function(p){return p.el.hasAttribute("data-row");}),title=q(".rows-title",grid);
-    if(!rows.length){   /* no list of yes/no questions that explains the gold line: the line gets its own key above the bar charts */
-      if(section.panels.some(function(p){return p.kind==="bar"||p.kind==="multibar";}))before(el("p",{class:"cp-legend cp-when cp-barkey"},el("span",{class:"cp-gold"},say("goldAll","Gold line: all interviews, without filters"))),grid);
+    if(!rows.length){   /* no list of yes/no questions that explains the thin line: the line gets its own key above the bar charts */
+      if(section.panels.some(function(p){return p.kind==="bar"||p.kind==="multibar";}))before(el("p",{class:"cp-legend cp-when cp-barkey"},el("span",{class:"cp-thin"},say("thinAll","Thin line: all interviews, without filters"))),grid);
       return;}
     var board={section:section,rows:rows,sorted:false,back:el("div",{class:"cp-board","aria-hidden":"true"}),head:el("div",{class:"cp-board-head"})},yes=rows.some(function(p){return p.kind==="yesno";});
-    var legend=el("div",{class:"cp-legend"},el("span",{class:"cp-yn"},yes?[el("span",{class:"cp-yes"},"" +yesWord(rows)),el("span",{class:"cp-no"},""+noWord(rows))]:null),el("span",{class:"cp-regions"}),el("span",{class:"cp-gold cp-when"},say("goldAll","Gold line: all interviews, without filters")));
+    var legend=el("div",{class:"cp-legend"},el("span",{class:"cp-yn"},yes?[el("span",{class:"cp-yes"},"" +yesWord(rows)),el("span",{class:"cp-no"},""+noWord(rows)),el("span",{class:"cp-other"},say("otherAnswers","Other answers"))]:null),el("span",{class:"cp-regions"}),el("span",{class:"cp-thin cp-when"},say("thinAll","Thin line: all interviews, without filters")));
     if(title)board.head.appendChild(title);board.head.appendChild(legend);board.tools=el("div",{class:"cp-board-tools"});board.head.appendChild(board.tools);
     if(yes&&by&&K.groups(by).list.length>1){board.split=el("button",{type:"button",class:"cp-switch",role:"switch","aria-checked":"false",onclick:function(){setSplit(!split);}},el("i",{"aria-hidden":"true"}),el("span",null,splitWords()));board.tools.appendChild(board.split);}
     if(rows.filter(function(p){return p.kind==="yesno";}).length>3){
@@ -412,13 +389,16 @@
     splitting=K.slices(work,function(p){
       var c=K.compare(p,by),wrap=q(".chartwrap",p.el),ok=c&&c.type==="share"&&c.lo;if(!p.dots){p.dots=el("div",{class:"cp-dots","aria-hidden":"true"});p.ends=el("p",{class:"cp-ends"});wrap.appendChild(p.dots);wrap.parentNode.insertBefore(p.ends,wrap.nextSibling);p.spots=K.table();}
       p.dots.hidden=p.ends.hidden=!ok;if(!ok)return;
-      var seen=K.table(),last=-9,step=0,full=c.groups.filter(function(g){return !g.small&&g.value!==null;});
+      var seen=K.table(),room=900/(wrap.clientWidth||230),lanes=[-99,-99,-99],full=c.groups.filter(function(g){return !g.small&&g.value!==null;});
       full.slice().sort(function(a,b){return a.value-b.value;}).forEach(function(g){
         var dot=p.spots[g.key]||(p.spots[g.key]=p.dots.appendChild(el("i",{style:{"--c":tone(by,g.key),"--at":"0%"}})));seen[g.key]=1;
-        step=g.value-last<4.6?(step===1?-1:1):0;if(step&&p.near)put(p.near,"--dy","-4px");put(dot,"--dy",step?(step*4)+"px":"0px");p.near=step===1?null:dot;last=g.value;
+        /* three lanes: the first with 9 pixels to the last dot in it, otherwise the one where that dot is furthest away */
+        var lane=lanes.map(function(last){return g.value-last>=room;}).indexOf(true);if(lane<0)lane=lanes.indexOf(Math.min.apply(null,lanes));lanes[lane]=g.value;put(dot,"--dy",[0,-7,7][lane]+"px");
         put(dot,"--at",g.value.toFixed(2)+"%");dot.title=g.label+" "+D.pct(g.value);dot.toggleAttribute("data-on",g.selected);});
-      p.near=null;Object.keys(p.spots).forEach(function(k){if(!seen[k]){p.spots[k].remove();delete p.spots[k];}});
-      p.ends.replaceChildren.apply(p.ends,(c.hi===c.lo?[c.lo]:[c.lo,c.hi]).map(function(g){return el("span",{style:{"--c":tone(by,g.key)}},g.label+" "+D.pct(g.value));}).concat(el("span",{class:"sr-only"},c.byLabel+": "+full.map(function(g){return g.label+" "+D.pct(g.value);}).join(", "))));
+      Object.keys(p.spots).forEach(function(k){if(!seen[k]){p.spots[k].remove();delete p.spots[k];}});
+      p.ends.replaceChildren.apply(p.ends,(D.pct(c.hi.value)===D.pct(c.lo.value)?[c.lo]:[c.lo,c.hi]).map(function(end){   /* two groups at the same share are both named, more are counted */
+        var share=D.pct(end.value),level=full.filter(function(g){return D.pct(g.value)===share;}),many=level.length>2;
+        return el("span",null,many?say("nGroups","{n} groups",{n:level.length})+" "+share:level.map(function(g){return el("span",{style:{"--c":tone(by,g.key)}},g.label+" "+share);}));}).concat(el("span",{class:"sr-only"},c.byLabel+": "+full.map(function(g){return g.label+" "+D.pct(g.value);}).join(", "))));
     });
   }
   function wordOf(rows,which){for(var i=0;i<rows.length;i++){var m=META[rows[i].variable]||{},k=(m[which]||[])[0];if(k!==undefined&&rows[i].kind==="yesno")return D.labelFor(rows[i].variable,k);}return"";}
@@ -428,28 +408,7 @@
     var old=board.rows.map(function(p){return p.el.getBoundingClientRect();});place();if(still)return;
     board.rows.forEach(function(p,i){var now=p.el.getBoundingClientRect(),dx=old[i].left-now.left,dy=old[i].top-now.top;if((dx||dy)&&p.el.animate)p.el.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"none"}],{duration:420,easing:"cubic-bezier(.2,.7,.2,1)"});});
   }
-  /* A closed section shows one result: its highest yes share, or without such a
-     question the most common answer to its first choice question, or a median. Only
-     widely answered questions count, and not the variables that form the groups:
-     region, sector and size come from the sampling plan, they are not findings. */
-  var peeks=K.sections().map(function(section){
-    var row=q("summary",section.el),arrow=row&&q(".chevron",row);if(!row)return null;
-    var here=K.indicators().filter(function(p){return p.section===section;}),wide=here.filter(K.answeredByMost),isYes=function(p){return p.kind==="yesno"&&((META[p.variable]||{}).affirmative||[]).length>0;},own=wide.filter(isYes),leftOut=own.length<here.filter(isYes).length,design=K.filterVariables().concat(K.groupVariables()),
-        findings=wide.filter(function(p){return design.indexOf(p.variable)<0;}),choice=findings.filter(function(p){return p.kind==="bar"||p.kind==="donut";})[0],number=findings.filter(function(p){return p.kind==="hist"||p.kind==="discrete";})[0];
-    if(!own.length&&!choice&&!number)return null;
-    var name=el("span"),line=el("i"),value=el("b"),box=el("span",{class:"cp-peek","aria-hidden":"true"},name,line,value);row.insertBefore(box,arrow||null);
-    function show(words,share,text,rule){box.hidden=false;name.textContent=words;value.textContent=text;line.hidden=share===null;if(share!==null)put(line,"--v",share.toFixed(2)+"%");box.title=words+", "+text+(rule?". "+rule:"");}
-    return function(){
-      var rows=K.rows(),best=null;own.forEach(function(p){var s=K.yesShare(p.variable,rows);if(s&&s.value!==null&&s.n>=K.MIN_N&&(!best||s.value>best.s.value))best={p:p,s:s};});
-      if(best)return show(leftOut?say("secTopMost","Highest yes among widely answered questions: {label}",{label:best.p.label}):say("secTop","Highest yes: {label}",{label:best.p.label}),best.s.value,D.pct(best.s.value),leftOut?say("yesOut","Questions answered by fewer than 9 in 10 of all interviews are left out."):"");
-      if(!own.length&&choice){
-        var cat=D.categorical(choice.variable,rows,false),top=cat.keys.slice().sort(function(a,b){return cat.counts[b]-cat.counts[a];})[0];
-        if(cat.n>=K.MIN_N&&cat.total>0){var share=100*cat.counts[top]/cat.total;return show(say("secMost","{label}: {answer}",{label:choice.label.replace(/[\s?:.]+$/,""),answer:D.labelFor(choice.variable,top)}),share,D.pct(share));}}
-      if(!own.length&&!choice&&number){var n=K.validN(number,rows),middle=n>=K.MIN_N?K.median(number.variable,rows):null;
-        if(middle!==null&&isFinite(middle))return show(number.label+", "+(D.weightsActive()?D.tr("weightedMedian","weighted median"):D.tr("median","median")),null,D.metricFmt(number.variable,middle,2));}
-      box.hidden=true;};
-  }).filter(Boolean);
-  var paper=false;   /* true while the page is being printed, see section 9 */
+  var paper=false;   /* true while the page is being printed, see section 10 */
   function place(){
     if(!body.hasAttribute("data-surveye-finish"))return;   /* the look was taken off, see section 0 */
     var w=window.innerWidth,most=paper?2:w<700?1:w<1120||body.getAttribute("data-density")==="comfortable"?2:3,halves=w>=1000&&!paper?2:1,data=K.rows();
@@ -518,13 +477,13 @@
   /* a comparison: the count of variables stands in front of their names */
   all(".panel>.group-vars").forEach(function(names){var n=q(".varbadge",names.parentNode);if(n)names.insertBefore(n,names.firstChild);});
 
-  K.onUpdate(function(reason){if(reason!=="mode"){noteChoice();paintKeyRow();paintStrips();paintLists();paintTable();paintRows();peeks.forEach(function(f){f();});}if(minimap)minimap.update();paintPressed();});
+  K.onUpdate(function(reason){if(reason!=="mode"){noteChoice();paintFigures();paintOne();paintLists();paintTable();paintRows();}paintPressed();});
 
   /* the choice of groups in a copied link; the engine writes the address again after a search and before it copies */
   [["#indicator-search","input"],["#copy-view","click"]].forEach(function(x){if(q(x[0]))q(x[0]).addEventListener(x[1],noteChoice);});
   setBy(viewNow().c);
 
-  /* ---- 6 the customise window ----
+  /* ---- 7 the customise window ----
      The engine opens it under the button, on top of the chart it changes. Here
      it moves beside the card when there is room, so the reader sees the change. */
   new MutationObserver(function(changes){changes.forEach(function(change){[].forEach.call(change.addedNodes,function(box){
@@ -542,15 +501,8 @@
   });});}).observe(body,{childList:true});
   function measureBar(){return bar.getBoundingClientRect().bottom>0?bar.getBoundingClientRect().bottom:0;}
 
-  /* ---- 7 charts ---- */
+  /* ---- 8 charts ---- */
   if(typeof Chart==="undefined")return;
-  /* the chart of the variable that forms the groups carries the groups' colours */
-  function dye(chart){
-    var variable=chart.canvas.getAttribute("data-variable"),on=variable===by||variable===mapBy,blue=K.cssVar("--chart-blue"),set=chart.config.data.datasets[0];
-    set.backgroundColor=chart.$plain.map(function(c,i){var key=chart.$keys[i];return on&&c===blue&&key!==undefined&&key!==null?K.cssVar(K.groupToken(variable,key)):c;});
-  }
-  dyeCharts=function(variables){all('canvas.chart[data-kind="bar"]').forEach(function(canvas){
-    if(variables.indexOf(canvas.getAttribute("data-variable"))<0)return;var chart=Chart.getChart(canvas);if(chart&&chart.$plain){dye(chart);chart.update("none");}});};
   /* The edges of bars and the numbers of an axis stand on multiples of a step. exact()
      prints as many decimals as that step needs, at least the engine's two: with steps
      of 0.0025 it prints 0.0225 and not 0.02. */
@@ -640,7 +592,7 @@
   var allShares=memo(function(key){   /* shares over all interviews, by answer code */
     var multi=key.charAt(0)==="m",variable=key.slice(2),cat=D.categorical(variable,DATA,multi),out=K.table();cat.keys.forEach(function(k){if(cat.total>0)out[k]=100*(cat.counts[k]||0)/cat.total;});return out;});
   /* the small window at the pointer, in the colours of the page; a bar keeps its colour under the pointer */
-  var tips=Chart.defaults.plugins.tooltip;tips.backgroundColor=function(){return K.isDark()?"#eaf1f8":"#0d2137";};tips.titleColor=tips.bodyColor=tips.footerColor=function(){return K.isDark()?"#0d2137":"#ffffff";};
+  var tips=Chart.defaults.plugins.tooltip;tips.backgroundColor=function(){return K.cssVar("--tip");};tips.titleColor=tips.bodyColor=tips.footerColor=function(){return K.cssVar("--tip-ink");};
   tips.padding=10;tips.cornerRadius=6;tips.caretSize=5;tips.boxPadding=4;tips.titleFont={size:13,weight:"bold"};tips.bodyFont={size:12.5};
   Chart.defaults.hoverBackgroundColor=function(context,options){return options.backgroundColor;};
   K.skin({size:12.5,value:13,weight:700,font:FONT,tickColor:"--muted",chart:function(chart){
@@ -648,7 +600,7 @@
         kind=chart.canvas.getAttribute("data-kind"),variable=chart.canvas.getAttribute("data-variable"),room=chart.canvas.parentNode,labels=chart.$kitLabels,rtl=K.rtl,
         card=chart.canvas.closest(".panel"),custom=room.classList.contains("chartwrap--custom"),strip=(kind==="yesno"||kind==="completion")&&chart.config.type==="bar"&&!labels;
     levelSoon(room);
-    /* what the reader changed: a taller chart needs a taller card, and the gold line and
+    /* what the reader changed: a taller chart needs a taller card, and the thin line and
        the dots of a yes/no row fit only on the plain strip */
     card.toggleAttribute("data-taller",custom);room.toggleAttribute("data-changed",card.hasAttribute("data-row")&&!strip);
     if(!still)o.animation={duration:500,easing:"easeOutCubic"};
@@ -683,9 +635,6 @@
           plugins.tooltip.callbacks={title:function(items){return data.labels[items[0].dataIndex];},label:function(c){return" "+D.pct(c.parsed.x)+" ("+D.tr("rawN","raw n")+"="+D.localNumber(list[c.dataIndex].raw)+")";}};
         }
         var keys=list?list.map(function(x){return x.key;}):null;   /* the answer code of each bar: two answers can have the same words */
-        /* the variable that forms the groups keeps their colours here */
-        if(keys&&sets.length===1&&kind==="bar"&&Array.isArray(sets[0].backgroundColor)&&K.groupVariables().indexOf(variable)>=0){
-          chart.$keys=keys;chart.$plain=sets[0].backgroundColor.slice();dye(chart);}
         /* the engine rounds these medians to one decimal or none ("2M"); written as in the headline figures. The small window reads the same list */
         if(medians)sets[0].data.forEach(function(v,i){if(v!==null&&isFinite(v))labels.texts[i]=D.metricFmt(variable,v,2);});
         /* names on the card's left edge, a pale track to 100%, the share at the right-hand end */
@@ -744,7 +693,7 @@
     if((kind==="hist"||kind==="discrete")&&chart.config.type==="bar"&&o.indexAxis!=="y")distribution(chart,kind,variable);
     if(plugins.threeSdGuide){chart.$guide=plugins.threeSdGuide;plugins.threeSdGuide=false;if(kind==="hist"||kind==="discrete")chart.$median=K.median(variable,K.rows());chart.$behind=kind==="discrete";}
   }});
-  /* ---- 8 the picture of a chart ----
+  /* ---- 9 the picture of a chart ----
      The engine's button copies the chart as it stands on the screen, in small and
      in another typeface. This draws the same chart again in the size of the
      picture, and adds what the page is limited to, because a picture travels
@@ -766,7 +715,7 @@
       if(parts.length&&thin){y+=30;rows.push({parts:parts,y:y});}}
     var stash=chart.$surveye,names=stash&&stash.labels||[];   /* names the chart had to shorten are written out */
     if(stash&&stash.kind==="donut")names.forEach(function(label,i){y+=i?22:26;rows.push({parts:[{colour:stash.colors[i],name:label,value:D.pct(stash.shares[i]||0)}],y:y});});
-    if(chart.$track&&chart.$track.keys&&filtered())write(say("goldAll","Gold line: all interviews, without filters"),400,13,20,grey,8);
+    if(chart.$track&&chart.$track.keys&&filtered())write(say("thinAll","Thin line: all interviews, without filters"),400,13,20,grey,8);
     write([document.title.trim(),CONFIG.weighted?(D.weightsActive()?D.tr("weightedEstimates","Weighted estimates"):D.tr("unweightedEstimates","Unweighted estimates")):"",new Date().toLocaleDateString(CONFIG.locale||undefined)].filter(Boolean).join(" \u00b7 "),400,12.5,18,grey,16);
     if(limits)write(say("onlyShowing","Showing only")+": "+limits,600,12.5,18,ink,2);
     page.width=width*SCALE;page.height=Math.ceil(y+edge)*SCALE;pen.scale(SCALE,SCALE);pen.fillStyle=K.cssVar("--card");pen.fillRect(0,0,width,y+edge);
@@ -790,7 +739,7 @@
     try{if(picture(panel))event.stopPropagation();}catch(problem){console.warn("Capital: the plain chart picture is used instead",problem);}
   },true);
 
-  /* the median in gold, and the engine's "Mean + 3 SD" line in grey. Where every
+  /* the median as a strong line, and the engine's "Mean + 3 SD" as a fine dotted one. Where every
      value has its own bar the line stands behind the bars, so none is cut in two. */
   function guide(chart){
     var g=chart.$guide,s=chart.$median,ctx=chart.ctx,area=chart.chartArea;if(!g||!area)return;
@@ -835,19 +784,20 @@
   }};
   Object.keys(marks).forEach(function(name){if(name!=="id")marks[name]=K.safe(marks[name]);});Chart.register(marks);
 
-  /* ---- 9 paper ----
+  /* ---- 10 paper ----
      Before printing: light colours (through the engine's own button, the reader's
      choice is put back afterwards), two charts a row, and every chart drawn once
      more in the width it has on A4. The first part runs before the engine opens
      all sections and draws their charts, the second part after it. */
   var scrolled=0,A4={half:397,wide:843,row:260},wasDark=false,choice=null,notes=q("details.flagbox"),notesOpen=false,
-      printed=el("p",{class:"cp-printed"}),figures=q(".cp-figures");
-  if(figures)figures.parentNode.insertBefore(printed,figures);
+      limited=el("p",{class:"cp-printed"});
+  if(band)band.appendChild(limited);
   function switchMode(){var button=q("#theme-toggle");if(button)button.click();}
   window.addEventListener("beforeprint",K.safe(function(){
-    if(paper)return;paper=true;scrolled=window.scrollY;printed.textContent=limits?say("onlyShowing","Showing only")+": "+limits:"";
+    if(paper)return;paper=true;scrolled=window.scrollY;var find=q("#indicator-search"),text=find?find.value.trim():"";
+    limited.textContent=[limits?say("onlyShowing","Showing only")+": "+limits:"",text?say("search","Search: {text}",{text:text}):""].filter(Boolean).join(" \u00b7 ");
     wasDark=K.isDark();if(wasDark){try{choice=localStorage.getItem("surveye-theme-mode");}catch(ignore){choice=null;}switchMode();}
-    if(notes){notesOpen=notes.open;notes.open=true;}
+    folds.forEach(function(row){row.$open=row.open;row.open=true;});if(notes){notesOpen=notes.open;notes.open=true;}
     body.setAttribute("data-cp-paper","open");place();
   }));
   function drawForPaper(){
@@ -866,7 +816,7 @@
     list.forEach(function(x){var chart=x.chart;chart.$screen=chart.options.devicePixelRatio;chart.stop();chart.options.devicePixelRatio=2;chart.resize(x.across,x.high);chart.stop();chart.update("none");chart.draw();});
   }
   function drawForScreen(){
-    paper=false;body.removeAttribute("data-cp-paper");K.sections().forEach(function(s){if(s.board&&s.board.title){s.board.title.remove();s.panels.forEach(function(p){p.el.removeAttribute("data-paper-first");});}});if(notes)notes.open=notesOpen;place();
+    paper=false;body.removeAttribute("data-cp-paper");K.sections().forEach(function(s){if(s.board&&s.board.title){s.board.title.remove();s.panels.forEach(function(p){p.el.removeAttribute("data-paper-first");});}});folds.forEach(function(row){if("$open" in row)row.open=row.$open;delete row.$open;});if(notes)notes.open=notesOpen;place();
     all("canvas.chart").forEach(function(canvas){var chart=Chart.getChart(canvas);put(canvas.parentNode,"--paper-w",null);put(canvas.parentNode,"--paper-h",null);if(!chart||!("$screen" in chart))return;chart.options.devicePixelRatio=chart.$screen;delete chart.$screen;var room=canvas.parentNode.clientWidth;if(!room)return;if(chart.$fit)chart.$fit(room);chart.resize();});
     window.dispatchEvent(new Event("resize"));   /* the open map takes its full width again */
     if(wasDark){wasDark=false;switchMode();try{if(choice===null)localStorage.removeItem("surveye-theme-mode");else localStorage.setItem("surveye-theme-mode",choice);}catch(ignore){}}

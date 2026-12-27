@@ -8,8 +8,8 @@ Capital shows figures that the other themes do not. This note defines each one, 
 
 - **Valid answer.** Blanks and the codes in `missingcodes()` never count. A "don't know" that the questionnaire lists (say -9) counts as an answer to a yes/no or choice question, so it is in the denominator. In a number question a listed negative code is left out. A date counts if a year and a month can be read in it.
 - **Counts and weights.** Every n is a plain count of interviews. Shares and medians use the weights while the weights switch is on. `surveye.ado` drops interviews with a zero or missing weight first.
-- **Groups.** One choice of groups serves the whole page: the bars under the headline figures, the widest gaps, "Split by" and the colours. The page starts with the `tableby()` variable if it has 2 to 6 groups, otherwise with the first filter that has 2 to 6, otherwise with `tableby()` or, without it, the first filter. "Compare by" changes it (kit `defaultGroup`, capital `setBy`), and "Copy view link" keeps the choice. A variable with only one group in the file is not offered. At most six groups are shown, those with the most interviews, in questionnaire order. Values that the questionnaire does not list, such as years, follow in rising order. Interviews without a group are in "all together" but have no bar.
-- **Few answers.** A group with fewer than 10 answers to a question shows "–". The widest gaps ask for 30. With weights they also ask for 30 *effective* answers: add up the weights and square the sum, then divide by the sum of the squared weights. This is the number of equally weighted answers that would be as precise. With frequency weights it is the sum of the weights.
+- **Groups.** One choice of groups serves the whole page: the line on each key figure, the comparison that opens under the figures, the widest gaps and "Split by". The page starts with the `tableby()` variable if it has 2 to 6 groups, otherwise with the first filter that has 2 to 6, otherwise with `tableby()` or, without it, the first filter. "Compare by" changes it (kit `defaultGroup`, capital `setBy`), and "Copy view link" keeps the choice. A variable with only one group in the file is not offered. An opened figure shows up to twelve groups; "Split by" and the widest gaps, where groups stand side by side, use up to six. If there are more, those with the most interviews are taken and a line says so; in an opened figure a group you filtered to is always there. Groups stand in questionnaire order. Values that the questionnaire does not list, such as years, follow in rising order. Interviews without a group are in "All together" but have no bar.
+- **Few answers.** A group with fewer than 10 answers to a question shows "–". The widest gaps ask for 30. With weights they also ask for 30 *effective* answers: add up the weights and square the sum, then divide by the sum of the squared weights. This is the number of equally weighted answers that would be as precise. With frequency weights it is the sum of the weights. The note under the list names the groups that were too small for at least one question. A group can therefore be the lowest on a card and be missing from the gaps.
 - **Rounding.** Shares have one decimal. Gaps are taken before rounding, so they can differ by 0.1 from the two shares beside them. Equal values keep questionnaire order. USD amounts are divided by `usdrate()`.
 
 ## The numbers
@@ -18,19 +18,20 @@ Capital shows figures that the other themes do not. This note defines each one, 
 
 | On the page | Definition | Filters | Function |
 |---|---|---|---|
-| Bars under a headline figure | In each group: the yes share, the median, or the share of the answer named in the large figure. That is the most common one among the interviews shown | All, but a filter on the grouping variable only highlights | kit `compare`; capital `paintStrips` |
-| Gold line there and in "Widest gaps" | The same figure for everybody, also those without a bar | Same | kit `compare` |
-| "All interviews: …" | The same statistic over the whole file; for a choice question, the share of that same answer. Shown while a filter is on | None | capital `overAll` |
-| Highest yes shares | The five highest yes shares among widely answered questions with 10 answers or more in the interviews shown. Without a widely answered yes/no question the page leaves out this list and the next | All | kit `yesShare`, `paintYes` |
-| Widest gaps | Highest minus lowest group yes share, in percentage points; the five widest. Widely answered questions, groups with 30 answers or more, also after allowing for the weights. Not tested | All but the grouping filter | kit `gaps`, `paintGaps` |
-| Fewest answers | Valid answers to a question, never weighted; the five lowest. Not listed: written answers, and questions answered in all interviews shown. Questions without any answer are only counted, under the list | All | kit `validN`, `paintFew` |
-| Result on a closed section | Its highest yes share, as above. Without a widely answered yes/no question: the most common answer to its first widely answered choice question. Without that: the median of its first widely answered number question. Filters and grouping variables, such as region, are skipped. Needs 10 answers | All | capital `peeks` |
+| Name on a key figure | The question. A shorter name from `tablelabels()` takes its place only if that column of the table shows the same statistic: the median of a number question, the yes share of a yes/no question. The question is then the first line of the opened comparison | | capital `shortName` |
+| "Northern 53.8% to Western 77.3%" under a key figure | The lowest and the highest group with 10 answers or more. If several groups print the same lowest or highest number, none is named: "By Region: 9 to 13". Left out if all print the same number, or if there are more than twelve groups, because then not all were looked at | None, because it gives way to the next line while a filter is on | kit `compare`; capital `paintFigures`, `fromTo` |
+| "All interviews: …" there | The same statistic over the whole file; for a question with a choice of answers, one or several, the share of that same answer. Shown while a filter is on | None | capital `overAll` |
+| Bars of an opened key figure | In each group: the yes share, the median, or the share of the answer named in the figure, and beside its name the number of answers, n, never weighted. That is the most common one among the interviews shown. Shares run from 0 to 100%, medians from zero to the largest bar | All, but a filter on the grouping variable only highlights | kit `compare`; capital `paintOne` |
+| "All together", the last bar | The same figure for everybody, also those without a bar | Same | kit `compare` |
+| Highest yes shares | The three highest yes shares among widely answered questions with 10 answers or more in the interviews shown. Without a widely answered yes/no question the page leaves out this list and the next | All | kit `yesShare`, `paintYes` |
+| Widest gaps | Highest minus lowest group yes share, in percentage points; the three widest. Widely answered questions, groups with 30 answers or more, also after allowing for the weights. Not tested | All but the grouping filter | kit `gaps`, `paintGaps` |
+| Fewest answers | Valid answers to a question, never weighted; the three lowest. Not listed: written answers, and questions answered in all interviews shown. Questions without any answer are only counted, under the list | All | kit `validN`, `paintFew` |
 | Large figure on a yes/no row | The yes share, where the engine prints the more common answer | All | kit `leadWithYes` |
-| "Split by" dots | The yes share in each group with 10 answers or more | All but the grouping filter | capital `paintSplit` |
+| "Split by" dots | The yes share in each group with 10 answers or more. Under the bar stand the lowest and the highest group; two groups that print the same share are both named, three or more are counted ("3 groups 0%") | All but the grouping filter | capital `paintSplit` |
 | Number at the end of a row in a grouped card | The yes share of that question, if all questions of the card are yes/no | All | capital, section 7 |
 | "Compare by" in the customise window of one chart | Number question: the median in each group. Yes/no question: the yes share. The 20 largest groups | All but the grouping filter | engine `buildByGroup` |
-| Gold line in rows, bar charts and "Highest yes shares" | The same share over all interviews. Shown while a filter is on | None | capital `allYes`, `allShares` |
-| Gold line in a histogram; in the table | The median of the interviews shown; the table's last row | All; all but the table's grouping | capital `guide`; `paintTable` |
+| Thin line in rows, bar charts and "Highest yes shares" | The same share over all interviews. Shown while a filter is on | None | capital `allYes`, `allShares` |
+| Thick line in a histogram | The median of the interviews shown | All | capital `guide` |
 | Striped last bar "X or more" | All interviews from X upwards, see "Long tails" | All | kit `longTail`; capital `distribution` |
 | Bar chart with more than 7 answers | Up to `maxcategories()` bars (12 unless set), the rarest answers together as "Other". The engine's compact page stops at 7; with the option `ci` Capital does too. The shares are the same | All | capital `wholeList` |
 
@@ -77,8 +78,8 @@ To change one, edit the file, run `bash build.sh` and restart Stata:
 
 | Value | Where | Change as well |
 |---|---|---|
-| 90% | kit `answeredByMost`: `.9*N` | the words "9 in 10" (`yesOut`: English twice in the kit and once in capital, Arabic and Urdu in capital) |
-| 10, 30, six groups | kit, first lines: `MIN_N`, `GAP_N`, `MAX_GROUPS` | for 10, the words `tooFew` and `fewGroup`; 30 is filled in by itself |
+| 90% | kit `answeredByMost`: `.9*N` | the words "9 in 10" (`yesOut`: English in the kit, Arabic and Urdu in capital) |
+| 10, 30, six groups; twelve in an opened figure | kit, first lines: `MIN_N`, `GAP_N`, `MAX_GROUPS`; capital: `MOST` | for 10, the words `tooFew` and `fewGroup`; 30 is filled in by itself |
 | 95th and 99th percentile, 3 times, 20 answers | kit `longTail`: `at(.95)`, `at(.99)`, `3*(upper-low)`, `length<20` | nothing |
 | 12 answers in a bar chart | the option `maxcategories()` | no code to change |
 

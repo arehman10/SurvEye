@@ -66,9 +66,9 @@ Readers can then select a region or sector to update the results.
 
 ### Choose a theme
 
-`theme()` changes the look, never the estimates. The default is `editorial`; the others are `worldbank`, `clean`, `forest`, `dark`, and `capital`. `theme(capital)` puts the title, the key figures and a small map of the interviews on a navy band, and opens with three short lists: the highest yes shares, the widest gaps between groups, and the questions with the fewest answers. Readers choose the groups under "Compare by". Add `logo("your_logo.png")` to show your logo above it. [How the numbers are made](docs/capital-theme-methods.md).
+`theme()` changes the look, never the estimates. The default is `editorial`; the others are `worldbank`, `clean`, `forest`, `dark`, and `capital`. `theme(capital)` starts with little: a title and up to six key figures, teal on a sand page. A click on a figure compares it across regions or other groups; everything else, from the short lists of what stands out to the sections with all questions, stays closed until the reader opens it. Give the figures short names with `tablelabels()`. Add `logo("your_logo.png")` to show your logo above the title. [How the numbers are made](docs/capital-theme-methods.md).
 
-![The Capital theme: key figures by region, a small map, and three short lists](docs/screenshots/capital.png)
+![The Capital theme: four key figures, one of them opened to compare the regions, and closed rows below](docs/screenshots/capital.png)
 
 *Invented data, not survey findings.*
 

@@ -7,7 +7,7 @@
 # theme(capital) over them, as the Stata command does: the review demo, and a
 # small survey with unusual answers (tests/capital_edge_fixture.js). Then
 # test_capital_numbers.js recomputes every number on them, and
-# test_capital_browser.js uses them like a reader. About two minutes.
+# test_capital_browser.js uses them like a reader. About three minutes.
 # Needs the npm package playwright and its Chromium; without them it says SKIP.
 set -eu
 

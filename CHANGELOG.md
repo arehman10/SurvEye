@@ -13,17 +13,20 @@ default), `worldbank`, `clean`, `forest` and `dark` give the same dashboards as
 footer. The new theme appears only when you write `theme(capital)`.
 
 ### Added
-- `theme(capital)`, a sixth theme for `surveye` and `surveye demo`. The title,
-  the key figures and, when the dashboard has a point map, a small picture of
-  the interviews stand on a deep navy band; the results follow on white cards.
-  - Each key figure is split by group, with a gold line for all interviews
-    together. The page starts with the `tableby()` variable. If that has more
-    than six groups or is not used, it starts with the first filter that has two
-    to six. "Compare by" changes the groups of the whole page, and "Copy view
-    link" keeps the choice.
-  - Three short lists open the page: the questions with the highest yes shares,
-    the widest gaps between groups, and the questions with the fewest answers.
-    A click leads to the question.
+- `theme(capital)`, a sixth theme for `surveye` and `surveye demo`. It shows
+  little at first: a dark teal strip with the title, and up to six key figures on
+  a sand page. Everything else is a closed row until the reader opens it.
+  - Each key figure names its lowest and its highest group. A click opens the
+    comparison of the groups, up to twelve, each with its number of answers. The
+    page starts with the `tableby()` variable. If that has more than six groups or
+    is not used, it starts with the first filter that has two to six. "Compare by"
+    changes the groups of the whole page, and the copied link keeps the choice.
+  - A key figure takes its short name from `tablelabels()`, if that column of the
+    table shows the same statistic; otherwise it prints the question.
+  - "What stands out" holds three short lists: the questions with the highest yes
+    shares, the widest gaps between groups, and the questions with the fewest
+    answers. A click leads to the question.
+  - "All sections" lists every section by its full name.
   - Yes/no questions are shown as compact rows, which can be put in order.
   - A few very large firms do not push everybody else into the first bar of a
     histogram: the axis stops just above the 95th percentile, and one striped
@@ -31,7 +34,7 @@ footer. The new theme appears only when you write `theme(capital)`.
   - Bar charts show up to `maxcategories()` answers (12 unless you set it). The
     compact layout of the other themes stops at seven.
   - Long questions are printed whole in the key figures and comparison charts.
-  - `logo()` is shown, in a white bar above the header. The other themes embed
+  - `logo()` is shown, in a white bar above the title. The other themes embed
     the picture but do not show it, as before.
   - It has a light and a dark mode, works on a phone, prints, and supports
     Arabic and Urdu. Its typeface, Open Sans, is inside the file, which grows
@@ -50,7 +53,8 @@ the Stata lines for it, and says how to change the cut-offs.
   interviews answered, so a follow-up question put to a few firms does not head
   them. The gaps compare the six largest groups at most, and only groups with at
   least 30 answers. With weights that means 30 effective answers, so that a few
-  interviews with large weights do not make a gap.
+  interviews with large weights do not make a gap. The note under the list
+  names the groups that were too small.
 - "Fewest answers" is a plain, unweighted count of valid answers. It is not a
   response rate: the data cannot tell a skipped question from a refused one.
 - In the long last bar of a histogram no interview is left out, and the mean, the

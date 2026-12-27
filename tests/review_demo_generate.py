@@ -256,7 +256,7 @@ def write_config(questions):
         ("usdvars", money), ("usdrate", "300"), ("currency", "LKR"),
         ("tableby", "region"), ("tablevars", "female_owner sales bank_account employees review_note"),
         ("tablestats", "share:1|median|share:1|median|auto"),
-        ("tablelabels", "Women among owners|Median annual sales|Has a bank account|Median employees|Review note available"),
+        ("tablelabels", "Has a woman owner|Median annual sales|Has a bank account|Median employees|Review note available"),
         ("tabletitle", "Business profile by region"),
         ("tablesubtitle", "Synthetic illustration. The all-region benchmark follows sector and size filters."),
         ("tabletotal", "All synthetic interviews"), ("tableweightlabel", "Illustrative weighted total"),

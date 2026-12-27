@@ -12,8 +12,11 @@
  * holds the cases that the review demo in this folder does not have:
  *
  *   nine regions of very unequal size, so the page starts with another filter,
- *   shows only six regions, and one of the six has fewer than 30 interviews;
- *   16 products and 15 sources, more than the 12 bars of maxcategories();
+ *   shows only six regions side by side, and one of the six has fewer than 30 interviews;
+ *   16 products and 15 sources, more than the 14 bars of maxcategories(14);
+ *   13 districts, a filter with more groups than the 12 of an opened figure;
+ *   a headline figure of a question with several answers ("helpers", all in one column),
+ *   whose most common answer changes with the filters;
  *   a most common product that changes with the filters;
  *   yes/no questions answered by just under and by exactly 90 per cent;
  *   sections without a yes/no question that most firms answered, one of them
@@ -48,10 +51,12 @@ const REGIONS = ["North Coast and the Great Eastern Corridor Special Economic Zo
 const FIRMS = [110, 12, 70, 24, 90, 8, 55, 36, 15];
 const PRODUCTS = ["Food", "Textiles", "Furniture", "Metal goods", "Paper", "Plastics", "Leather", "Glass", "Machines", "Chemicals", "Ceramics", "Toys", "Boats", "Clocks", "Musical instruments", "Umbrellas"];
 const SOURCES = ["Own savings", "Family", "Friends", "Bank", "Supplier credit", "Customer advances", "Microfinance", "Cooperative", "Grant", "Leasing", "Money lender", "Investor", "Crowdfunding", "Pension", "Lottery"];
+const HELPERS = ["Family", "Friends", "Hired staff", "Advisers"];
+const DISTRICTS = ["Alder", "Birch", "Cedar", "Date", "Elm", "Fir", "Gum", "Hazel", "Ivy", "Juniper", "Kapok", "Larch", "Maple"];
 const SECTIONS = [
   ["The firm", [["region", "Region", REGIONS], ["size", "Size of the firm", ["Small", "Medium", "Large"]], ["sector", "Main sector", ["Manufacturing", "Retail", "Transport", "Hotels", "Other services"]],
-    ["product", "Which product brings in the largest part of the sales of this firm?", PRODUCTS], ["sources", "Where did the money to start this firm come from?", SOURCES, "multi-select"],
-    ["registered", "Is this firm registered?", YESNO], ["licence", "Does this firm hold a trade licence?", YESNO], ["note", "Notes of the interviewer", null, "text"]]],
+    ["product", "Which product brings in the largest part of the sales of this firm?", PRODUCTS], ["sources", "Where did the money to start this firm come from?", SOURCES, "multi-select"], ["helpers", "Who helps to run this firm?", HELPERS, "multi-select"],
+    ["district", "District", DISTRICTS], ["registered", "Is this firm registered?", YESNO], ["licence", "Does this firm hold a trade licence?", YESNO], ["note", "Notes of the interviewer", null, "text"]]],
   ["Practices", [["website", "Does this firm have its own website?", YESNO], ["training", "Did any employee receive training?", YESNO], ["audited", "Were the accounts checked by an auditor?", YESNO],
     ["insured", "Is this firm insured? (answered by just under nine in ten)", YESNO], ["guard", "Does this firm pay for security? (answered by exactly nine in ten)", YESNO], ["exports", "Does this firm export?", YESNO]]],
   ["Opinions", [["reason", "Why was the last loan refused?", ["Collateral", "Paperwork", "Too small"]], ["obstacle", "What is the largest obstacle to this firm?", ["Electricity", "Taxes", "Transport", "Finance", "Skills"]]]],
@@ -97,20 +102,23 @@ const firms = FIRMS.flatMap((n, r) => Array.from({ length: n }, () => ({ region:
   firm.rate = i % 40 === 0 ? [1.2, 1.2, 3, 6][(i / 40) % 4] : (i % 11) / 10; firm.defects = i % 50 === 0 ? 0.3 + i / 1000 : (1 + (i * 7) % 30) / 1000;
   firm.profit = 100 * ((i * 37) % 201 - 120 + 25 * large); firm.started = i % 12 === 0 ? "not known" : i % 12 === 1 ? "" : `20${10 + i % 12}-0${1 + i % 9}-15`;
   firm.trade = ["constructor", "cocinero", "__proto__", "panadero", "constructor"][(i * 3 + region) % 5];
+  firm.district = 1 + Math.floor(13 * Math.pow((i * 97 % 420) / 420, 1.5));   // 76 firms in the largest, 22 in the smallest
+  const helps = [(i * 3 + region) % 5 < 3, (i * 7) % 10 < ([3, 5, 7].includes(region) ? 8 : 2), (i * 11) % 10 < 4, i % 9 === 0];
+  firm.helpers = i % 23 === 0 ? "" : helps.map((yes, h) => (yes ? h + 1 : "")).filter(Boolean).join(" ");   // friends in three regions, family elsewhere
   firm.w = (0.4 + 2.2 * random()).toFixed(3);
   return firm;
 });
 const columns = Object.keys(firms[0]);
 fs.writeFileSync(path.join(folder, "edge.csv"), [columns.join(","), ...firms.map(firm => columns.map(c => firm[c]).join(","))].join("\n") + "\n");
 
-/* ---- the configuration; maxcategories stays at its usual 12 ---- */
+/* ---- the configuration; maxcategories is the 14 that a filter of 13 districts needs ---- */
 fs.writeFileSync(path.join(folder, "edge.tsv"), Object.entries({
   mode: "build", questionnaire: path.join(folder, "edge.html"), data: path.join(folder, "edge.csv"), output: path.join(folder, "page.html"), status: path.join(folder, "status.tsv"),
   title: "Invented survey with unusual answers", subtitle: "420 invented interviews", variables: SECTIONS.flatMap(s => s[1].map(q => q[0])).filter(v => v !== "licence").join(" "),
-  filters: "region size sector year country trade", highlights: "sales product sector registered employees licence", histograms: "sales wages loan fines capacity rent floor rate defects profit", discrete: "employees visits age boats year",
+  filters: "region size sector year country trade district", highlights: "sales product sector helpers employees licence", histograms: "sales wages loan fines capacity rent floor rate defects profit", discrete: "employees visits age boats year",
   vargroups: "Often stopped by problems:: problem1 problem2 problem3 problem4",
-  maxpanels: 0, missingcodes: "-99", weight: "w", weighttype: "pweight", usdvars: "sales wages loan", usdrate: 280, currency: "LKR",
-  tableby: "region", tablevars: "registered sales employees", tablestats: "share:1|median|median", tabletitle: "Firms by region",
+  maxpanels: 0, maxcategories: 14, missingcodes: "-99", weight: "w", weighttype: "pweight", usdvars: "sales wages loan", usdrate: 280, currency: "LKR",
+  tableby: "region", tablevars: "registered sales employees", tablestats: "share:1|median|mean", tablelabels: "Registered firms|Annual sales|Average employees", tabletitle: "Firms by region",
   compare: "registered training exports", compareby: "sector", comparetitle: "Practices by sector", theme: "worldbank", density: "compact", replace: 1,
 }).map(line => line.join("\t")).join("\n") + "\n");
 console.log(path.join(folder, "edge.tsv"));

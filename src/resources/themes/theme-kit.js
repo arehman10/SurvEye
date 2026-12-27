@@ -40,12 +40,6 @@
     if(Array.isArray(child)){child.forEach(function(item){add(node,item);});return;}
     node.appendChild(typeof child==="object"?child:document.createTextNode(""+child));
   }
-  function svg(tag,attrs){
-    var node=document.createElementNS("http://www.w3.org/2000/svg",tag),i,key;
-    for(key in attrs||{})if(owns(attrs,key)&&attrs[key]!==null&&attrs[key]!==undefined)node.setAttribute(key,attrs[key]);
-    for(i=2;i<arguments.length;i++)add(node,arguments[i]);
-    return node;
-  }
 
   /* say("gap","{a} vs {b}",{a:1,b:2}) returns the text in the dashboard's
      language when words({arabic:{gap:"..."},urdu:{...}}) supplied one, English otherwise. */
@@ -203,17 +197,18 @@
     var flags=valid(item),n=0;for(var i=0;i<N;i++)n+=flags[i];return widely[item.variable]=N>0&&n>=.9*N;
   }
   /* Groups of `by` within the other active filters (its own filter is ignored,
-     as in the profile table). At most `limit` groups, largest first, returned
-     in questionnaire order; `hidden` says how many were left out. */
+     as in the profile table). The `limit` largest groups, returned in
+     questionnaire order; `hidden` says how many were left out. With a limit of
+     its own (the opened figure) a group the reader filtered to is never left
+     out; `extra` counts those that are not among the largest. */
   function groups(by,limit){
     if(!by)return{by:by,list:[],hidden:0,rows:[]};
     return keep("g:"+by+":"+(limit||MAX_GROUPS),function(){
       var rows=rowsBut(by),order=groupOrder(by),levels=D.profileLevels(by,rows).sort(function(a,b){return order.indexOf(a)-order.indexOf(b);}),list=levels.map(function(level){return{key:level,label:D.labelFor(by,level),rows:matching(by,rows,level)};});
-      list.forEach(function(g,i){g.n=g.rows.length;g.index=i;});
+      var active=(D.getFilters()[by]||[]).map(String);list.forEach(function(g,i){g.n=g.rows.length;g.index=i;g.selected=active.indexOf(g.key)>=0;});
       var largest=list.slice().sort(function(a,b){return b.n-a.n;}).slice(0,limit||MAX_GROUPS);
-      var shown=list.filter(function(g){return largest.indexOf(g)>=0;});
-      var active=(D.getFilters()[by]||[]).map(String);shown.forEach(function(g){g.selected=active.indexOf(g.key)>=0;});
-      return{by:by,label:labelOf(by),list:shown,hidden:list.length-shown.length,rows:rows};});
+      var shown=list.filter(function(g){return largest.indexOf(g)>=0||!!limit&&g.selected;});
+      return{by:by,label:labelOf(by),list:shown,hidden:list.length-shown.length,extra:shown.length-largest.length,rows:rows};});
   }
   /* the interviews of one group; again the engine decides, once for every different answer */
   function matching(by,rows,level){
@@ -224,12 +219,13 @@
   /* One indicator across groups. type is "share" (percent answering yes, or
      percent choosing the answer that is most common in the interviews shown,
      which is the one printed large) or "median". Groups with fewer
-     than MIN_N valid answers are flagged small and never enter lo/hi/gap. */
-  function compare(panel,by){
-    if(!by||panel.variable===by)return null;return keep("c:"+panel.id+":"+by,function(){return compareNow(panel,by);});
+     than MIN_N valid answers are flagged small and never enter lo/hi/gap.
+     limit is the number of groups, as in groups(). */
+  function compare(panel,by,limit){
+    if(!by||panel.variable===by)return null;return keep("c:"+panel.id+":"+by+":"+(limit||MAX_GROUPS),function(){return compareNow(panel,by,limit);});
   }
-  function compareNow(panel,by){
-    var set=groups(by),variable=panel.variable,type,label,of,format;
+  function compareNow(panel,by,limit){
+    var set=groups(by,limit),variable=panel.variable,type,label,of,format;
     if(panel.kind==="yesno"&&((META[variable]||{}).affirmative||[]).length){
       type="share";of=function(rows){var s=yesShare(variable,rows);label=s.label;return{value:s.value,n:s.n,eff:s.eff};};format=D.pct;
     }else if(panel.kind==="bar"||panel.kind==="donut"||panel.kind==="yesno"){
@@ -254,13 +250,15 @@
      yes/no questions answered by most (see above), including those inside grouped
      cards. A group needs GAP_N answers, and with weights GAP_N effective answers:
      the widest of many gaps between small groups is nearly always chance.
+     leftOut names the groups that were too small for at least one question.
      Descriptive only: no significance test. */
   function gaps(by,limit){
-    var out=[];indicators().concat(looseHighlights()).forEach(function(p){
+    var out=[],small=table();indicators().concat(looseHighlights()).forEach(function(p){
       if(p.kind!=="yesno"||!answeredByMost(p))return;var c=compare(p,by);if(!c||c.type!=="share")return;
-      var usable=c.groups.filter(function(g){return g.n>=GAP_N&&g.eff>=GAP_N-1e-9&&g.value!==null&&isFinite(g.value);}).sort(function(a,b){return a.value-b.value;});if(usable.length<2)return;
+      var usable=c.groups.filter(function(g){var enough=g.n>=GAP_N&&g.eff>=GAP_N-1e-9&&g.value!==null&&isFinite(g.value);if(!enough)small[g.key]=1;return enough;}).sort(function(a,b){return a.value-b.value;});if(usable.length<2)return;
       var lo=usable[0],hi=usable[usable.length-1];out.push({panel:p,by:by,byLabel:c.byLabel,overall:c.overall,lo:lo,hi:hi,gap:hi.value-lo.value,hidden:c.hidden,shown:c.groups.length});});
-    out.sort(function(a,b){return b.gap-a.gap;});return limit?out.slice(0,limit):out;
+    out.sort(function(a,b){return b.gap-a.gap;});if(limit)out=out.slice(0,limit);
+    out.leftOut=groups(by).list.filter(function(g){return small[g.key];}).map(function(g){return g.label;});return out;
   }
   /* ---- a distribution with a long tail ----
      Sales, wages and employees have a few very large firms. On an axis that
@@ -354,7 +352,7 @@
   }
   function calm(){return !!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);}
   /* go(card or indicator) opens its section, scrolls to the card and marks it
-     with the class kit-flash. A search that hides the card is taken off first; goSection(section) does the same for a heading. */
+     with the class kit-flash. A search that hides the card is taken off first. */
   function go(panel){
     var section=panel.section?panel.section.el:panel.el.closest("details"),target=panel.el,find=document.getElementById("indicator-search");
     if(find&&target.classList.contains("hidden")){find.value="";find.dispatchEvent(new Event("input",{bubbles:true}));}
@@ -364,7 +362,6 @@
       target.classList.add("kit-flash");setTimeout(function(){target.classList.remove("kit-flash");},1800);
       target.setAttribute("tabindex","-1");target.focus({preventScroll:true});});});
   }
-  function goSection(section){section.el.open=true;requestAnimationFrame(function(){section.el.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"});settle(section.el,"start");});}
   /* Runs once at start: links in the section navigation land exactly, the link
      of the section being read is marked (first and last included), and charts
      that came to rest in view are always drawn. */
@@ -386,7 +383,7 @@
   /* ---- groups keep one colour ----
      The engine colours map groups in the order they occur in the data and a
      grouped chart from a different list. Here a group's colour is its position
-     in the questionnaire (blue, gold, green, coral, purple, teal, ...). Values the
+     in the questionnaire (the names of the tokens are the engine's, the theme sets the colours). Values the
      questionnaire does not list, such as years, follow in rising order. With more
      groups than colours the largest groups get the first ones, so that groups
      shown side by side do not share one. */
@@ -461,7 +458,7 @@
   }
   /* dark or white letters on a bar, whichever is easier to read */
   function inkOn(ctx,colour){
-    ctx.fillStyle="#808080";ctx.fillStyle=colour;var c=""+ctx.fillStyle,dark="#0d2137";
+    ctx.fillStyle="#808080";ctx.fillStyle=colour;var c=""+ctx.fillStyle,dark="#16302e";
     function light(v){var part=v.charAt(0)==="#"?[1,3,5].map(function(i){return parseInt(v.substr(i,2),16);}):(v.match(/[\d.]+/g)||[]).map(Number);
       return[.2126,.7152,.0722].reduce(function(sum,share,i){var x=(part[i]||0)/255;return sum+share*(x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));},0);}
     return (light(c)+.05)/(light(dark)+.05)>=1.05/(light(c)+.05)?dark:"#ffffff";
@@ -482,8 +479,8 @@
     });
   }
 
-  window.SurvEyeKit={D:D,table:table,rtl:rtl,words:words,say:say,MIN_N:MIN_N,GAP_N:GAP_N,MAX_GROUPS:MAX_GROUPS,el:el,svg:svg,all:all,cssVar:cssVar,isDark:isDark,
-    sections:sections,panels:panels,indicators:indicators,groupIndex:groupIndex,groupToken:groupToken,settle:settle,goSection:goSection,filterVariables:filterVariables,groupVariables:groupVariables,defaultGroup:defaultGroup,labelOf:labelOf,
+  window.SurvEyeKit={D:D,table:table,rtl:rtl,words:words,say:say,MIN_N:MIN_N,GAP_N:GAP_N,MAX_GROUPS:MAX_GROUPS,el:el,all:all,cssVar:cssVar,isDark:isDark,
+    sections:sections,panels:panels,indicators:indicators,groupIndex:groupIndex,groupToken:groupToken,settle:settle,filterVariables:filterVariables,groupVariables:groupVariables,defaultGroup:defaultGroup,labelOf:labelOf,
     yesShare:yesShare,validN:validN,answeredByMost:answeredByMost,longTail:longTail,niceStep:niceStep,groups:groups,compare:compare,gaps:gaps,
     rows:rowsNow,where:where,median:median,safe:safe,stop:stop,
     composition:composition,toggleFilter:toggleFilter,onUpdate:onUpdate,slices:slices,go:go,skin:skin,leadWithYes:leadWithYes};
@@ -491,10 +488,9 @@
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 });
 
-/* Shared by the understated themes: the same three small lists and the same
-   order of cards in each, so that only the look differs. Uses SurvEyeKit, so
-   every number is the engine's own. Each theme's style sheet decides how this
-   markup looks. */
+/* Three small lists of what stands out, and the order of the cards. Uses
+   SurvEyeKit, so every number is the engine's own. The theme puts the lists on
+   the page, and its style sheet decides how this markup looks. */
 window.SurvEyeCalm=function(options){
   "use strict";
   var K=window.SurvEyeKit;if(!K)return null;
@@ -502,13 +498,13 @@ window.SurvEyeCalm=function(options){
   function q(sel,root){return(root||document).querySelector(sel);}
   function count(n){return D.fmt(n,0);}
 
-  /* ---- 1 "At a glance": three short lists ---- */
+  /* ---- 1 "What stands out": three short lists ---- */
   var groupNames=K.groupVariables(),by=K.defaultGroup(),yesItems=K.indicators().filter(function(p){return p.kind==="yesno"&&((META[p.variable]||{}).affirmative||[]).length;}),
     most=yesItems.filter(K.answeredByMost),   /* the two lists of yes shares use only these; without any, the two cards are left out */
     answerItems=K.indicators().filter(function(p){return p.kind!=="completion"&&p.kind!=="family"&&p.kind!=="comparison";});
   function card(name,title,note){
     var list=el("ol",{class:"gl-list"}),foot=el("p",{class:"gl-foot"},note),head=el("div",{class:"gl-head"},el("h3",null,title));
-    return{name:name,list:list,foot:foot,head:head,el:el("section",{class:"gl-card","data-card":name,"aria-label":title},head,list,foot)};
+    return{name:name,title:title,list:list,foot:foot,head:head,el:el("section",{class:"gl-card","data-card":name,"aria-label":title},head,list,foot)};
   }
   function row(item,parts){
     var link=el("a",{class:"gl-row",href:"#"+(item.canvas?item.canvas.id:"overview"),onclick:function(event){event.preventDefault();K.go(item);}},el("span",{class:"gl-label"},item.label),parts);
@@ -521,7 +517,7 @@ window.SurvEyeCalm=function(options){
     pick.value=by;gaps.head.appendChild(pick);
   }
   var cards=[];if(yesItems.length>3&&most.length)cards.push(yes);if(yesItems.length>1&&most.length&&by)cards.push(gaps);if(answerItems.length>3)cards.push(few);
-  var glance=cards.length?el("section",{class:"glance",id:"glance","data-cards":cards.length},el("h2",{class:"gl-title"},say("glance","At a glance")),el("div",{class:"gl-cards"},cards.map(function(c){return c.el;}))):null;
+  var glance=cards.length?el("section",{class:"glance",id:"glance","data-cards":cards.length},el("div",{class:"gl-cards"},cards.map(function(c){return c.el;}))):null;
   /* the groups compared; a theme with its own choice of groups calls this too */
   function groupBy(name){if(groupNames.indexOf(name)<0)return;by=name;if(pick)pick.value=name;if(glance)paintGaps();}
   function fill(target,rows,empty){target.list.replaceChildren.apply(target.list,rows.length?rows:[el("li",{class:"gl-none"},empty)]);}
@@ -531,17 +527,19 @@ window.SurvEyeCalm=function(options){
     fill(yes,list.map(function(x){return row(x.p,[meter(x.s.value),el("span",{class:"gl-value"},D.pct(x.s.value)),el("span",{class:"gl-note"},"n="+count(x.s.n))]);}),say("tooFew","Fewer than 10 answers in this selection."));
     yes.foot.textContent=(D.weightsActive()?say("yesFootW","Weighted share of valid answers."):say("yesFoot","Share of valid answers."))+" "+say("yesOut","Questions answered by fewer than 9 in 10 of all interviews are left out.");
   }
+  /* "... are left out of it: Northern." The names go before the full stop, also the Urdu one. */
+  function naming(text,names){return names.length?text.replace(/[.\u06d4]$/,function(stop){return": "+names.join(", ")+stop;}):text;}
   function paintGaps(){
     if(cards.indexOf(gaps)<0)return;
     var list=K.gaps(by,ROWS);
     fill(gaps,list.map(function(c){return row(c.panel,[
       el("span",{class:"gl-range","aria-hidden":"true",style:{"--lo":c.lo.value+"%","--hi":c.hi.value+"%"}},el("i")),
       el("span",{class:"gl-value"},say("points","{n} pts",{n:D.fmt(c.gap,1)})),
-      el("span",{class:"gl-note"},c.lo.label+" "+D.pct(c.lo.value)+", "+c.hi.label+" "+D.pct(c.hi.value))]);}),say("noGaps","Not enough answers in each group to compare."));
+      el("span",{class:"gl-note"},[c.lo,c.hi].map(function(g){return el("span",{class:"gl-end"},g.label+" "+D.pct(g.value));}))]);}),say("noGaps","Not enough answers in each group to compare."));
     gaps.foot.textContent=[say("gapsFoot","Yes shares, in percentage points. Not tested: gaps between small groups often arise by chance."),
-      D.weightsActive()?say("gapsFewW","Groups with fewer than {n} answers, after allowing for the weights, are left out.",{n:K.GAP_N}):say("gapsFew","Groups with fewer than {n} answers are left out.",{n:K.GAP_N}),
-      (D.getFilters()[by]||[]).length?say("gapsEvery","All groups of {name} are compared, also those you filtered out.",{name:K.labelOf(by)}):"",
-      list.length&&list[0].hidden?say("gapsLargest","Only the {n} largest of {all} groups are compared.",{n:list[0].shown,all:list[0].shown+list[0].hidden}):"",list.length?say("goldGroups","Gold line: all groups together."):""].filter(Boolean).join(" ");
+      naming(D.weightsActive()?say("gapsFewW","Groups with fewer than {n} answers to a question, after allowing for the weights, are left out of it.",{n:K.GAP_N}):say("gapsFew","Groups with fewer than {n} answers to a question are left out of it.",{n:K.GAP_N}),list.leftOut),
+      (D.getFilters()[by]||[]).length?say("gapsEvery","Your filter on {name} does not apply to this list.",{name:K.labelOf(by)}):"",
+      list.length&&list[0].hidden?say("gapsLargest","Only the {n} largest of {all} groups are compared.",{n:list[0].shown,all:list[0].shown+list[0].hidden}):""].filter(Boolean).join(" ");
   }
   /* a plain count: which questions rest on the fewest interviews. Why they do (a
      follow-up question, or refusals) cannot be told from the data file. Questions
@@ -553,11 +551,8 @@ window.SurvEyeCalm=function(options){
       !empty?"":empty===1?say("fewNoneOne","1 question has no answer in this selection and is not listed."):say("fewNone","{n} questions have no answer in this selection and are not listed.",{n:count(empty)})].filter(Boolean).join(" ");
   }
 
-  /* ---- 2 order of the page: results before counts about the dashboard ---- */
-  var main=q("main"),highlights=q(".highlight-grid"),kpis=q(".kpis"),messages=q(".messages"),firstSection=q("details.story");
-  if(main&&glance){var after=highlights||messages||kpis;if(after)after.parentNode.insertBefore(glance,after.nextSibling);else if(firstSection)firstSection.parentNode.insertBefore(glance,firstSection);}
-  if(highlights&&kpis&&(kpis.compareDocumentPosition(highlights)&4))kpis.parentNode.insertBefore(highlights,kpis);
-  if(kpis&&firstSection)firstSection.parentNode.insertBefore(kpis,firstSection);
+  /* ---- 2 the parts the theme arranges ---- */
+  var highlights=q(".highlight-grid"),kpis=q(".kpis");
 
   /* filter buttons in questionnaire order; the engine lists them as they turn up in the data */
   all(".chips").forEach(function(box){
@@ -575,7 +570,7 @@ window.SurvEyeCalm=function(options){
     section.panels.forEach(function(p){p.el.style.order=1000;});if(!rows.length)return;
     rows.forEach(function(p,i){p.el.style.order=1+i;p.el.setAttribute("data-row",p.kind);});
     rows[0].el.setAttribute("data-row-first","");rows[rows.length-1].el.setAttribute("data-row-last","");
-    grid.insertBefore(el("h3",{class:"rows-title"},rows[0].kind==="yesno"?say("yesNo","Yes or no questions"):say("written","Written answers")),grid.firstChild);
+    grid.insertBefore(el("h3",{class:"rows-title"},[rows[0].kind==="yesno"?say("yesNo","Yes or no questions"):"",rows[rows.length-1].kind==="completion"?say("written","Written answers"):""].filter(Boolean).join(" \u00b7 ")),grid.firstChild);
   });
   function tabOrder(event){
     if(event.key!=="Tab"||event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented)return;
@@ -589,18 +584,6 @@ window.SurvEyeCalm=function(options){
   if(Element.prototype.checkVisibility&&!(window.CSS&&CSS.supports&&CSS.supports("reading-flow","grid-order")))document.addEventListener("keydown",K.safe(tabOrder));
   K.leadWithYes();
 
-  /* ---- 4 one quiet finding in each section heading ---- */
-  K.sections().forEach(function(section){
-    var meta=q(".sec-meta",section.el);if(!meta)return;
-    section.say=el("span",{class:"sec-finding"});meta.parentNode.appendChild(section.say);
-    section.own=most.filter(function(p){return p.section===section;});section.some=yesItems.some(function(p){return p.section===section&&most.indexOf(p)<0;});   /* some: yes/no questions were left out here, and the sentence says so */
-  });
-  function paintSections(){
-    var rows=K.rows();K.sections().forEach(function(section){
-      if(!section.say)return;var best=null;section.own.forEach(function(p){var s=K.yesShare(p.variable,rows);if(s&&s.value!==null&&s.n>=FEW&&(!best||s.value>best.s.value))best={p:p,s:s};});
-      section.say.textContent=best?(section.some?say("secBestMost","Highest yes among widely answered questions: {label}, {share}",{label:best.p.label,share:D.pct(best.s.value)}):say("secBest","Highest yes: {label}, {share}",{label:best.p.label,share:D.pct(best.s.value)})):"";
-      section.say.title=best&&section.some?say("yesOut","Questions answered by fewer than 9 in 10 of all interviews are left out."):"";});
-  }
-  K.onUpdate(function(reason){if(reason==="mode")return;if(glance){paintYes();paintGaps();paintFew();}paintSections();});
-  return{glance:glance,groupBy:groupBy,cards:cards,highlights:highlights,kpis:kpis,messages:messages};
+  K.onUpdate(function(reason){if(reason==="mode")return;if(glance){paintYes();paintGaps();paintFew();}});
+  return{glance:glance,groupBy:groupBy,cards:cards,highlights:highlights,kpis:kpis};
 };

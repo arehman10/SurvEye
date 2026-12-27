@@ -788,16 +788,26 @@ selection.  Explicit {cmd:worldbank}, {cmd:clean}, {cmd:forest}, and {cmd:dark}
 use their own base appearance unless an individual layer below is overridden.{p_end}
 
 {phang}
-{cmd:theme(capital)} puts the title, the key figures, and a small map of the
-interviews on a deep navy band, with white result cards on a cool page below.
-Each key figure is split by group, and a gold line marks all interviews together.
-The page starts with the {opt tableby()} variable if it has two to six groups,
+{cmd:theme(capital)} starts with little on the screen: a dark teal strip with the
+title, and up to six key figures on a sand page.  Each figure names its lowest
+and its highest group; a click opens the comparison of the groups, up to twelve,
+with the number of answers in each.  The short lists, the table, the map, and every section stay closed until the reader opens
+them.  The groups start with the {opt tableby()} variable if it has two to six groups,
 otherwise with the first {opt filters()} variable that has two to six.  Where
 there is more than one such variable, the reader changes the groups of the whole
-page under {bf:Compare by}.  At most six groups are shown, the largest ones.{p_end}
+page under {bf:Compare by}.  Where groups stand side by side in one chart, the six
+largest are shown.{p_end}
 
 {pmore}
-Three short lists open the page.  {bf:Highest yes shares} and
+A key figure prints the question.  If the same variable is in {opt tablevars()}
+with a name in {opt tablelabels()}, that shorter name is printed instead, as long
+as the table column shows the same statistic: the median of a number question, or
+the yes share of a yes/no question.  Write the name so that it is true of one
+interview: {it:45% Has a woman owner} is right, {it:45% Women among owners} would
+be read as a share of the owners.{p_end}
+
+{pmore}
+{bf:What stands out} holds three short lists.  {bf:Highest yes shares} and
 {bf:Widest gaps between groups} use only yes/no questions that at least nine in
 ten of all interviews answered, and the gaps only groups with at least 30
 answers (30 effective answers with weights).  Gaps are observed differences; they
@@ -815,7 +825,7 @@ categories, also in the compact layout, unless {opt ci} is specified.{p_end}
 
 {phang}
 The options below also adjust {cmd:theme(capital)}.  {cmd:background(glow)} adds a
-faint blue and gold light to its page and {cmd:background(plain)} makes the page
+faint teal and amber light to its page and {cmd:background(plain)} makes the page
 white; {cmd:paper} is its usual page.  {cmd:typography(editorial)} sets headings and
 key figures in a serif face, {cmd:modern} sets them in Inter or a similar face on
 the reader's computer, and {cmd:system} uses that computer's own face throughout.
@@ -866,7 +876,7 @@ change.{p_end}
 
 {phang}
 {opt logo(filename)} embeds a local PNG, JPEG, GIF, or SVG logo.
-{cmd:theme(capital)} shows it in a white bar above the header; the other themes
+{cmd:theme(capital)} shows it in a white bar above the title; the other themes
 embed the picture but do not show it.{p_end}
 
 {phang}
@@ -1149,7 +1159,7 @@ turn it off to recalculate the displayed results without weights.{p_end}
 {p 8 8 2}{cmd:surveye demo using "siNhl Global_informal2026.html", ///}{p_end}
 {p 12 12 2}{cmd:saving("sinhala_preview.html") n(250) seed(42) theme(clean) replace open}{p_end}
 
-{pstd}{bf:19. Use the Capital theme, with key figures split by region or sector}{p_end}
+{pstd}{bf:19. Use the Capital theme, with key figures compared by region or sector}{p_end}
 
 {p 8 8 2}{cmd:surveye using "questionnaire.html", saving("capital.html") ///}{p_end}
 {p 12 12 2}{cmd:theme(capital) filters(region sector) highlights(employment sales) ///}{p_end}
