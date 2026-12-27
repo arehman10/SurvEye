@@ -1,4 +1,4 @@
-*! version 2.3.5 09nov2026
+*! version 2.4.0 27dec2026
 
 program define surveye, rclass
     version 16.0
@@ -221,10 +221,11 @@ program define _surveye_main, rclass
     local appearance_theme = lower(strtrim(`"`theme'"'))
     if `"`appearance_theme'"' == "" local appearance_theme "editorial"
     local engine_theme `"`appearance_theme'"'
-    if `"`appearance_theme'"' == "editorial" local engine_theme "worldbank"
+    // editorial and capital are finishes laid over the engine's worldbank page.
+    if inlist(`"`appearance_theme'"', "editorial", "capital") local engine_theme "worldbank"
 
-    if !inlist(`"`appearance_theme'"', "editorial", "worldbank", "clean", "forest", "dark") {
-        display as error "surveye: theme() must be editorial, worldbank, clean, forest, or dark"
+    if !inlist(`"`appearance_theme'"', "editorial", "worldbank", "clean", "forest", "dark", "capital") {
+        display as error "surveye: theme() must be editorial, worldbank, clean, forest, dark, or capital"
         exit 198
     }
 
@@ -993,7 +994,7 @@ program define _surveye_main, rclass
     if missing(`outN') return scalar N = `sample_N'
     return scalar sample_N = `sample_N'
     return scalar weighted = `weighted'
-    return local package_version "2.3.5"
+    return local package_version "2.4.0"
 end
 
 
@@ -1001,7 +1002,7 @@ program define _surveye_apply_appearance
     version 16.0
     args output theme background typography corners shadow motion pagewidth
 
-    local jarname "surveye_2_3_5.jar"
+    local jarname "surveye_2_4_0.jar"
     capture findfile `jarname'
     if _rc {
         display as error "`jarname' is not installed on the Stata ado-path"
@@ -1121,7 +1122,7 @@ program define _surveye_describe, rclass
     if `"`macval(outquestionnaire)'"' == "" {
         return local questionnaire `"`macval(using)'"'
     }
-    return local package_version "2.3.5"
+    return local package_version "2.4.0"
 end
 
 
@@ -1189,7 +1190,7 @@ program define _surveye_configure, rclass
     _surveye_read_status using `"`macval(statusfile)'"'
     return add
     return local configurator `"`macval(saving)'"'
-    return local package_version "2.3.5"
+    return local package_version "2.4.0"
 end
 
 
@@ -1277,10 +1278,11 @@ program define _surveye_demo, rclass
     local appearance_theme = lower(strtrim(`"`theme'"'))
     if `"`appearance_theme'"' == "" local appearance_theme "editorial"
     local engine_theme `"`appearance_theme'"'
-    if `"`appearance_theme'"' == "editorial" local engine_theme "worldbank"
+    // editorial and capital are finishes laid over the engine's worldbank page.
+    if inlist(`"`appearance_theme'"', "editorial", "capital") local engine_theme "worldbank"
 
-    if !inlist(`"`appearance_theme'"', "editorial", "worldbank", "clean", "forest", "dark") {
-        display as error "surveye: theme() must be editorial, worldbank, clean, forest, or dark"
+    if !inlist(`"`appearance_theme'"', "editorial", "worldbank", "clean", "forest", "dark", "capital") {
+        display as error "surveye: theme() must be editorial, worldbank, clean, forest, dark, or capital"
         exit 198
     }
 
@@ -1444,7 +1446,7 @@ program define _surveye_demo, rclass
     if `"`macval(outquestionnaire)'"' == "" {
         return local questionnaire `"`macval(using)'"'
     }
-    return local package_version "2.3.5"
+    return local package_version "2.4.0"
 end
 
 
@@ -1527,7 +1529,7 @@ program define _surveye_invoke, rclass
     version 16.0
     args configfile statusfile diagnostics
 
-    local jarname "surveye_2_3_5.jar"
+    local jarname "surveye_2_4_0.jar"
     capture findfile `jarname'
     if _rc {
         display as error "`jarname' is not installed on the Stata ado-path"

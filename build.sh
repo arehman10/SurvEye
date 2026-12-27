@@ -49,6 +49,8 @@ done
 cp "$ROOT"/src/resources/NOTO-SANS-ARABIC-LICENSE.txt "$CLASSES/resources/"
 cp "$ROOT"/src/resources/world50.tsv "$CLASSES/resources/"
 cp "$ROOT"/src/resources/country_aliases.tsv "$CLASSES/resources/"
+# Style sheet, scripts and typeface of theme(capital).
+cp -R "$ROOT"/src/resources/themes "$CLASSES/resources/"
 
 # Use VERSION for executable metadata; do not trust a stale checked-in
 # manifest when assembling a release.

@@ -5,6 +5,72 @@ development names are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases use
 semantic versioning.
 
+## [2.4.0] — the Capital theme, 2026-12-27
+
+Nothing changes for the five themes you already use. `editorial` (still the
+default), `worldbank`, `clean`, `forest` and `dark` give the same dashboards as
+2.3.5, byte for byte, except for the version number and the build time in the
+footer. The new theme appears only when you write `theme(capital)`.
+
+### Added
+- `theme(capital)`, a sixth theme for `surveye` and `surveye demo`. The title,
+  the key figures and, when the dashboard has a point map, a small picture of
+  the interviews stand on a deep navy band; the results follow on white cards.
+  - Each key figure is split by group, with a gold line for all interviews
+    together. The page starts with the `tableby()` variable. If that has more
+    than six groups or is not used, it starts with the first filter that has two
+    to six. "Compare by" changes the groups of the whole page, and "Copy view
+    link" keeps the choice.
+  - Three short lists open the page: the questions with the highest yes shares,
+    the widest gaps between groups, and the questions with the fewest answers.
+    A click leads to the question.
+  - Yes/no questions are shown as compact rows, which can be put in order.
+  - A few very large firms do not push everybody else into the first bar of a
+    histogram: the axis stops just above the 95th percentile, and one striped
+    last bar, such as "2.5M or more", counts all interviews from there on.
+  - Bar charts show up to `maxcategories()` answers (12 unless you set it). The
+    compact layout of the other themes stops at seven.
+  - Long questions are printed whole in the key figures and comparison charts.
+  - `logo()` is shown, in a white bar above the header. The other themes embed
+    the picture but do not show it, as before.
+  - It has a light and a dark mode, works on a phone, prints, and supports
+    Arabic and Urdu. Its typeface, Open Sans, is inside the file, which grows
+    by about 0.3 MB. Nothing is downloaded.
+- The command configurator offers `capital`.
+
+### How the new numbers are made
+They follow the filters and come from the same functions as the numbers on the
+cards. A comparison by region keeps every region in view, even
+when one is selected. `docs/capital-theme-methods.md` defines each number, gives
+the Stata lines for it, and says how to change the cut-offs.
+- Yes shares and gaps use the weights when weighted estimates are on. The gap is
+  the highest minus the lowest group share, in percentage points. It is an
+  observed difference; nothing is tested statistically.
+- The lists of yes shares and gaps use only questions that at least 90% of all
+  interviews answered, so a follow-up question put to a few firms does not head
+  them. The gaps compare the six largest groups at most, and only groups with at
+  least 30 answers. With weights that means 30 effective answers, so that a few
+  interviews with large weights do not make a gap.
+- "Fewest answers" is a plain, unweighted count of valid answers. It is not a
+  response rate: the data cannot tell a skipped question from a refused one.
+- In the long last bar of a histogram no interview is left out, and the mean, the
+  median and the Stats view use every value.
+
+### Fixed
+- The configurator's "Engine config (TSV)" tab wrote `theme editorial`, a name
+  the engine refuses, so that file could not be used as written. It now leaves
+  out the two themes that only the Stata command can add, `editorial` and
+  `capital`, and says so beside the file.
+
+### Verification and limits
+- Tested on Linux: the portable tests, and Capital dashboards in Chromium.
+  Stata, Windows, Firefox and Safari were **not** run for this version.
+  `tests/stata_smoke.do` now also builds with `theme(capital)`.
+- `tests/test_existing_themes.sh` compares the five older themes with the 2.3.5
+  engine, file against file.
+- New engine name `surveye_2_4_0.jar`; it replaces `surveye_2_3_5.jar`. Restart
+  Stata after updating.
+
 ## [2.3.5] — release-readiness update, 2026-11-09
 
 One user-visible bug fix; everything else makes the release itself

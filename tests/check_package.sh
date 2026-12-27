@@ -117,7 +117,13 @@ for resource in \
   resources/world50.tsv \
   resources/noto-sans-arabic-arabic-400-normal.woff2 \
   resources/noto-sans-arabic-arabic-700-normal.woff2 \
-  resources/NOTO-SANS-ARABIC-LICENSE.txt; do
+  resources/NOTO-SANS-ARABIC-LICENSE.txt \
+  resources/themes/theme-kit.js \
+  resources/themes/capital.js \
+  resources/themes/capital.css \
+  resources/themes/open-sans-latin-wght-normal.woff2 \
+  resources/themes/open-sans-latin-ext-wght-normal.woff2 \
+  resources/themes/OPEN-SANS-LICENSE.txt; do
   if ! unzip -Z1 "$GENERIC_JAR" | grep -Fxq "$resource"; then
     echo "FAIL: JAR resource is missing: $resource" >&2
     exit 1
@@ -129,6 +135,7 @@ done
 # web/font resource byte-for-byte with the source tree after each build.
 RESOURCE_BUILD=$(mktemp -d "${TMPDIR:-/tmp}/surveye-resources.XXXXXX")
 trap 'rm -rf "$RESOURCE_BUILD"' EXIT HUP INT TERM
+mkdir "$RESOURCE_BUILD/themes"
 for source in \
   dashboard.js \
   dashboard.css \
@@ -143,7 +150,13 @@ for source in \
   world50.tsv \
   noto-sans-arabic-arabic-400-normal.woff2 \
   noto-sans-arabic-arabic-700-normal.woff2 \
-  NOTO-SANS-ARABIC-LICENSE.txt; do
+  NOTO-SANS-ARABIC-LICENSE.txt \
+  themes/theme-kit.js \
+  themes/capital.js \
+  themes/capital.css \
+  themes/open-sans-latin-wght-normal.woff2 \
+  themes/open-sans-latin-ext-wght-normal.woff2 \
+  themes/OPEN-SANS-LICENSE.txt; do
   unzip -p "$GENERIC_JAR" "resources/$source" > "$RESOURCE_BUILD/$source"
   if [ -f "$ROOT/src/resources/$source" ]; then
     if ! cmp -s "$ROOT/src/resources/$source" "$RESOURCE_BUILD/$source"; then
@@ -166,6 +179,14 @@ for source in \
     esac
   fi
 done
+
+# build.sh copies the whole themes folder, so a forgotten backup or a system
+# file in it would travel in every release. Six files belong there.
+theme_files=$(unzip -Z1 "$GENERIC_JAR" | grep -c '^resources/themes/.*[^/]$' || true)
+if [ "$theme_files" -ne 6 ]; then
+  echo "FAIL: resources/themes/ holds $theme_files files in the JAR; 6 are expected" >&2
+  exit 1
+fi
 
 class_count=$(unzip -Z1 "$GENERIC_JAR" | awk '/[.]class$/ { count++ } END { print count+0 }')
 if [ "$class_count" -lt 10 ]; then

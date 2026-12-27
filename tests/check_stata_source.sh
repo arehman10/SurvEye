@@ -126,6 +126,14 @@ if [ "$(grep -Fc 'BACKGround(string) TYPOGraphy(string) CORNers(string)' "$ADO" 
   echo "FAIL: editorial appearance syntax or post-processing hook is missing" >&2
   exit 1
 fi
+# theme() is checked twice, for a dashboard and for surveye demo. Both lists must
+# match the Java one, and both must give the engine worldbank for the finishes.
+if [ "$(grep -Fc '"editorial", "worldbank", "clean", "forest", "dark", "capital"' "$ADO" || true)" -ne 2 ] ||
+   [ "$(grep -Fc '"editorial", "capital") local engine_theme "worldbank"' "$ADO" || true)" -ne 2 ] ||
+   ! grep -Fq 'THEMES = set("editorial", "worldbank", "clean", "forest", "dark", "capital")' "$ROOT/src/AppearancePlugin.java"; then
+  echo "FAIL: theme() values differ between surveye, surveye demo, and the appearance plugin" >&2
+  exit 1
+fi
 if ! grep -Fq 'org.worldbank.surveye.AppearancePlugin apply' "$ADO" ||
    [ ! -f "$ROOT/src/AppearancePlugin.java" ] || [ ! -f "$ROOT/tests/test_appearance.sh" ]; then
   echo "FAIL: appearance bridge source or portable test is incomplete" >&2

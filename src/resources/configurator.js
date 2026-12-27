@@ -3,7 +3,10 @@
   var SPEC=JSON.parse(document.getElementById("surveye-spec").textContent);
   var Q=SPEC.questions||[],DATAVARS=SPEC.datavars||{},HASDATA=Object.keys(DATAVARS).length>0;
   var byVar={};Q.forEach(function(q){byVar[q.v]=q;});
-  var THEMES=["worldbank","editorial","clean","forest","dark"];
+  var THEMES=["worldbank","editorial","capital","clean","forest","dark"];
+  // The Stata command lays these two over the engine's worldbank page. The
+  // engine itself does not know them and stops when a config file names one.
+  var FINISHES=["editorial","capital"];
   var LANGS=["auto","english","arabic","urdu"];
   var WTYPES=["pweight","aweight","fweight","iweight"];
 
@@ -413,7 +416,7 @@
       lines.push(["usdrate",state.usdRate]);
       if(state.currency)lines.push(["currency",state.currency]);
     }
-    if(state.theme!=="worldbank")lines.push(["theme",state.theme]);
+    if(state.theme!=="worldbank"&&FINISHES.indexOf(state.theme)<0)lines.push(["theme",state.theme]);
     if(state.lang!=="auto")lines.push(["uilanguage",state.lang]);
     return lines.map(function(l){return l[0]+"\t"+l[1];}).join("\n")+"\n";
   }
@@ -445,7 +448,9 @@
   function refreshCommandOnly(){
     text.textContent=state.tab==="stata"?stataCommand():tsvConfig();
     var msgs=validation();
-    note.textContent=msgs.length?msgs[0]:"Ready \u2014 paste into Stata and run.";
+    note.textContent=msgs.length?msgs[0]:state.tab==="tsv"&&FINISHES.indexOf(state.theme)>=0
+      ?"This file builds the worldbank look. Only the Stata command adds theme("+state.theme+")."
+      :"Ready \u2014 paste into Stata and run.";
     note.classList.toggle("ok",!msgs.length);
     persist();
   }

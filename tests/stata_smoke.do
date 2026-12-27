@@ -72,6 +72,10 @@ surveye demo using `"`questionnaire'"', ///
 assert r(success) == 1
 assert r(N) == 12
 confirm file `"`demo_html'"'
+// theme() is read in two places: here by demo, and in [4/19] by the main command.
+surveye demo using `"`questionnaire'"', ///
+    saving(`"`demo_html'"') n(12) seed(42) theme(capital) replace
+assert ustrpos(fileread(`"`demo_html'"'), "surveye-appearance-theme") > 0
 
 display as text "[4/19] main mode, if restriction, and data preservation"
 import delimited using `"`datafile'"', clear varnames(1)
@@ -85,6 +89,10 @@ assert r(sample_N) == 3
 assert r(N) == 3
 assert _N == `original_N'
 confirm file `"`main_html'"'
+surveye if case_id <= 3 using `"`questionnaire'"', ///
+    saving(`"`main_html'"') questions("services_used") theme(capital) replace
+assert r(N) == 3
+assert ustrpos(fileread(`"`main_html'"'), "surveye-appearance-theme") > 0
 
 display as text "[5/19] all-missing selected row is retained"
 tempfile missing_base

@@ -1,4 +1,4 @@
-*! SurvEye example 2.3.5 09nov2026
+*! SurvEye example 2.4.0 27dec2026
 version 16.0
 clear all
 set more off
@@ -59,6 +59,13 @@ change survey metadata, chart calculations, filters, weights, or maps:
         saving("tailored_finish.html") ///
         background(paper) typography(modern) corners(soft) ///
         shadow(lifted) motion(none) pagewidth(1440) replace open
+
+Or choose the Capital theme: the title and key figures on a deep navy band,
+split by group, with three short lists of what stands out below it:
+
+    surveye legalstatus employment sales using "questionnaire.html", ///
+        saving("capital.html") theme(capital) ///
+        filters(region) highlights(employment sales) replace open
 
 Choose dashboard density (compact is the default; comfortable is opt-in):
 
