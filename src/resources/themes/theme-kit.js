@@ -13,6 +13,9 @@
   var listeners=[],pending=null,started=false;
 
   function owns(o,k){return !!o&&Object.prototype.hasOwnProperty.call(o,k);}
+  /* An empty table for keys that come from the data. A plain {} already "has"
+     words such as "constructor", which is also Spanish for builder. */
+  function table(){return Object.create(null);}
   function all(sel,root){return Array.prototype.slice.call((root||document).querySelectorAll(sel));}
   function cssVar(name,fallback){return getComputedStyle(document.body).getPropertyValue(name).trim()||fallback||"";}
   function isDark(){return document.body.getAttribute("data-theme")==="dark";}
@@ -80,7 +83,7 @@
   var indicatorList=null;
   function indicators(){
     if(indicatorList)return indicatorList;
-    var own={};indicatorList=[];panels().forEach(function(p){if(p.kind!=="family"&&p.kind!=="comparison")own[p.variable]=1;});
+    var own=table();indicatorList=[];panels().forEach(function(p){if(p.kind!=="family"&&p.kind!=="comparison")own[p.variable]=1;});
     panels().forEach(function(p){
       if(p.kind!=="family"&&p.kind!=="comparison"){indicatorList.push(p);return;}
       var record=(CONFIG.families||{})[p.id]||(CONFIG.comparisons||{})[p.id]||{},names=record.labels||{};
@@ -93,7 +96,7 @@
   }
   /* Yes/no questions shown only as a highlight number have no section. */
   function looseHighlights(){
-    var known={};indicators().forEach(function(i){known[i.variable]=1;});
+    var known=table();indicators().forEach(function(i){known[i.variable]=1;});
     return all(".highlight[data-variable]").map(function(node){var v=node.getAttribute("data-variable");
       return owns(known,v)||!owns(META,v)||META[v].kind!=="yesno"?null:{id:"item-"+v,variable:v,kind:"yesno",label:labelOf(v),title:labelOf(v),section:null,el:node,canvas:null,grouped:true};}).filter(Boolean);
   }
@@ -142,7 +145,7 @@
   }
   /* a question with one answer: code[i] is the place of the answer in keys, -1 where there is no valid one */
   function answers(variable){return once("a:"+variable,function(){
-    var keys=[],at={};return{code:column(variable,function(row){var cat=D.categorical(variable,[row],false),key=cat.keys[0];if(!cat.n)return -1;if(!owns(at,key)){at[key]=keys.length;keys.push(key);}return at[key];}),keys:keys};});}
+    var keys=[],at=table();return{code:column(variable,function(row){var cat=D.categorical(variable,[row],false),key=cat.keys[0];if(!cat.n)return -1;if(!owns(at,key)){at[key]=keys.length;keys.push(key);}return at[key];}),keys:keys};});}
   /* 1 where the interview has a valid answer to the question of this card */
   function valid(panel){
     var variable=panel.variable,type=typeOf(panel);
@@ -176,7 +179,7 @@
   function tally(variable,rows){
     var a=answers(variable),code=a.code,w=weights(),at=where(rows),sums=new Float64Array(a.keys.length),raw=new Int32Array(a.keys.length),n=0,total=0,squares=0;
     for(var i=0;i<at.length;i++){var c=code[at[i]];if(c<0)continue;n++;total+=w[at[i]];squares+=w[at[i]]*w[at[i]];sums[c]+=w[at[i]];raw[c]++;}
-    var out={n:n,total:total,eff:!D.weightsActive()?n:(CONFIG.weightType||"").toLowerCase()==="fweight"?total:squares>0?total*total/squares:0,counts:{},raw:{}};a.keys.forEach(function(key,k){if(raw[k]){out.counts[key]=sums[k];out.raw[key]=raw[k];}});return out;
+    var out={n:n,total:total,eff:!D.weightsActive()?n:(CONFIG.weightType||"").toLowerCase()==="fweight"?total:squares>0?total*total/squares:0,counts:table(),raw:table()};a.keys.forEach(function(key,k){if(raw[k]){out.counts[key]=sums[k];out.raw[key]=raw[k];}});return out;
   }
 
   /* ---- estimates (all delegated to the engine) ---- */
@@ -394,7 +397,7 @@
     var rest=owns(META,by)?D.profileLevels(by,DATA).filter(function(k){return order.indexOf(k)<0;}):[],numbers=rest.every(function(k){return isFinite(+k);});
     return order.concat(numbers?rest.sort(function(a,b){return a-b;}):rest.sort());});}
   function colourOrder(by){return once("t:"+by,function(){
-    var order=groupOrder(by),size={};if(order.length<=GROUP_TOKENS.length)return order;
+    var order=groupOrder(by),size=table();if(order.length<=GROUP_TOKENS.length)return order;
     order.forEach(function(k){size[k]=matching(by,DATA,k).length;});return order.slice().sort(function(a,b){return size[b]-size[a];});});}
   function groupIndex(by,key){return groupOrder(by).indexOf(""+key);}
   function groupToken(by,key){var i=colourOrder(by).indexOf(""+key);return GROUP_TOKENS[(i<0?0:i)%GROUP_TOKENS.length];}
@@ -479,7 +482,7 @@
     });
   }
 
-  window.SurvEyeKit={D:D,rtl:rtl,words:words,say:say,MIN_N:MIN_N,GAP_N:GAP_N,MAX_GROUPS:MAX_GROUPS,el:el,svg:svg,all:all,cssVar:cssVar,isDark:isDark,
+  window.SurvEyeKit={D:D,table:table,rtl:rtl,words:words,say:say,MIN_N:MIN_N,GAP_N:GAP_N,MAX_GROUPS:MAX_GROUPS,el:el,svg:svg,all:all,cssVar:cssVar,isDark:isDark,
     sections:sections,panels:panels,indicators:indicators,groupIndex:groupIndex,groupToken:groupToken,settle:settle,goSection:goSection,filterVariables:filterVariables,groupVariables:groupVariables,defaultGroup:defaultGroup,labelOf:labelOf,
     yesShare:yesShare,validN:validN,answeredByMost:answeredByMost,longTail:longTail,niceStep:niceStep,groups:groups,compare:compare,gaps:gaps,
     rows:rowsNow,where:where,median:median,safe:safe,stop:stop,

@@ -82,7 +82,7 @@ const setAside = (v, x) => listed[v].missing.has(String(x));     // the codes in
 const isSpecial = (v, x) => listed[v].special.has(String(x));    // "don't know", "refused" in the questionnaire
 const yesCodes = v => (META[v].affirmative || []).map(String);
 const labelOf = v => (META[v] && META[v].label) || v;
-const answerLabel = (v, code) => (META[v].labels && META[v].labels[code]) || String(code);
+const answerLabel = (v, code) => { const names = META[v].labels || {}; return (Object.prototype.hasOwnProperty.call(names, code) && names[code]) || String(code); };   // an answer can be the word "constructor"
 const weightOf = row => (weightsOn ? Number(row._w) : 1);
 const sum = list => list.reduce((a, b) => a + b, 0);
 

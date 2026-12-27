@@ -56,7 +56,7 @@
   function before(node,mark){if(node&&mark&&node!==mark)mark.parentNode.insertBefore(node,mark);}
   function put(node,name,value){if(value===null||value===undefined)node.style.removeProperty(name);else node.style.setProperty(name,value);}
   function filtered(){return K.rows().length!==DATA.length;}
-  function memo(fn){var kept={},mode="";return function(key){var now=D.weightsActive()+"|"+D.usdActive();if(now!==mode){kept={};mode=now;}if(!(key in kept))kept[key]=fn(key);return kept[key];};}
+  function memo(fn){var kept=K.table(),mode="";return function(key){var now=D.weightsActive()+"|"+D.usdActive();if(now!==mode){kept=K.table();mode=now;}if(!(key in kept))kept[key]=fn(key);return kept[key];};}
   var allYes=memo(function(variable){return K.yesShare(variable,DATA);});   /* the same share over all interviews, for the gold line */
 
   /* pagewidth(960-2000): Capital's band, tabs and three columns need 1240 pixels, so a smaller number counts as 1240 */
@@ -107,7 +107,7 @@
     if(item&&name&&/(\u2026|\.\.\.)$/.test(name.textContent.trim()))name.textContent=item.label;   /* the engine cuts a long question; there is room for all of it */
     if(!item||!/^(yesno|bar|donut|hist|discrete)$/.test(item.kind))return null;
     var was=el("p",{class:"cp-was"}),grid=el("div",{class:"cp-bars",role:"img"}),mean=el("b",{class:"cp-mean"}),none=el("p",{class:"cp-none",hidden:true},say("noGaps","Not enough answers in each group to compare."));[was,grid,none].forEach(function(n){node.appendChild(n);});grid.appendChild(mean);lights(grid);
-    return{item:item,grid:grid,mean:mean,was:was,none:none,rows:{}};
+    return{item:item,grid:grid,mean:mean,was:was,none:none,rows:K.table()};
   }).filter(Boolean),keyRow=null,byPick=null;
   /* over all interviews: the same statistic, and for a choice question the share of the same answer */
   function overAll(item){
@@ -127,7 +127,7 @@
       var share=c.type==="share",top=share?100:Math.max(c.hi.value,c.overall,0),low=share?0:Math.min(0,c.lo.value);
       function text(v){return share?D.pct(v):plain(s.item.variable,D.metricFmt(s.item.variable,v,2));}
       function at(v){return Math.max(0,Math.min(100,100*(v-low)/((top-low)||1)));}
-      var seen={},any=(D.getFilters()[by]||[]).length>0,told=[];   /* a filter on a group that is not among the six shown leaves all six pale */
+      var seen=K.table(),any=(D.getFilters()[by]||[]).length>0,told=[];   /* a filter on a group that is not among the six shown leaves all six pale */
       c.groups.forEach(function(g,i){
         var none=g.small||g.value===null,row=s.rows[g.key],words=none?say("fewGroup","fewer than 10 answers"):text(g.value);seen[g.key]=1;told.push(g.label+" "+words);
         if(!row){row=s.rows[g.key]={fill:el("i")};row.lane=el("span",{class:"cp-lane","data-key":g.key,style:{"--c":tone(by,g.key)}},row.fill);row.num=el("span",{class:"cp-num","data-key":g.key});s.grid.appendChild(row.lane);s.grid.appendChild(row.num);}
@@ -159,7 +159,7 @@
      widest gaps, "Split by" in the sections, and which colours stand for what. */
   function setBy(name){
     if(name===by||K.groupVariables().indexOf(name)<0)return;light(null);var before=by;by=name;if(byPick)byPick.value=name;if(C.groupBy)C.groupBy(name);
-    strips.forEach(function(s){Object.keys(s.rows).forEach(function(key){s.rows[key].lane.remove();s.rows[key].num.remove();});s.rows={};});
+    strips.forEach(function(s){Object.keys(s.rows).forEach(function(key){s.rows[key].lane.remove();s.rows[key].num.remove();});s.rows=K.table();});
     if(keyRow){keyRow.told=null;keyRow.setAttribute("aria-label",K.labelOf(by));}if(minimap)minimap.group();
     dyeChips();boards.forEach(function(b){if(b.split)q("span",b.split).textContent=splitWords();b.rows.forEach(function(p){if(p.dots){p.dots.remove();p.ends.remove();p.dots=null;}});});
     paintKeyRow();paintStrips();paintLists();if(split)paintSplit();if(minimap)minimap.update();paintPressed();if(dyeCharts)dyeCharts([before,by]);noteChoice();
@@ -410,9 +410,9 @@
       if(!b.split||!b.section.el.open)return;q(".cp-regions",b.head).replaceChildren.apply(q(".cp-regions",b.head),K.groups(by).list.map(function(g){return el("span",{style:{"--c":tone(by,g.key)}},g.label);}).concat(fewer(K.groups(by))||[]));
       b.rows.forEach(function(p){if(p.kind==="yesno")work.push(p);});});
     splitting=K.slices(work,function(p){
-      var c=K.compare(p,by),wrap=q(".chartwrap",p.el),ok=c&&c.type==="share"&&c.lo;if(!p.dots){p.dots=el("div",{class:"cp-dots","aria-hidden":"true"});p.ends=el("p",{class:"cp-ends"});wrap.appendChild(p.dots);wrap.parentNode.insertBefore(p.ends,wrap.nextSibling);p.spots={};}
+      var c=K.compare(p,by),wrap=q(".chartwrap",p.el),ok=c&&c.type==="share"&&c.lo;if(!p.dots){p.dots=el("div",{class:"cp-dots","aria-hidden":"true"});p.ends=el("p",{class:"cp-ends"});wrap.appendChild(p.dots);wrap.parentNode.insertBefore(p.ends,wrap.nextSibling);p.spots=K.table();}
       p.dots.hidden=p.ends.hidden=!ok;if(!ok)return;
-      var seen={},last=-9,step=0,full=c.groups.filter(function(g){return !g.small&&g.value!==null;});
+      var seen=K.table(),last=-9,step=0,full=c.groups.filter(function(g){return !g.small&&g.value!==null;});
       full.slice().sort(function(a,b){return a.value-b.value;}).forEach(function(g){
         var dot=p.spots[g.key]||(p.spots[g.key]=p.dots.appendChild(el("i",{style:{"--c":tone(by,g.key),"--at":"0%"}})));seen[g.key]=1;
         step=g.value-last<4.6?(step===1?-1:1):0;if(step&&p.near)put(p.near,"--dy","-4px");put(dot,"--dy",step?(step*4)+"px":"0px");p.near=step===1?null:dot;last=g.value;
@@ -571,7 +571,7 @@
     if(!(meta.order&&meta.order.length))list.sort(function(a,b){return b.count-a.count;});
     if(list.length>most){
       var kept=list.slice().sort(function(a,b){return b.count-a.count;}).slice(0,most-1),rest=list.filter(function(x){return kept.indexOf(x)<0;}),sum={count:0,raw:0};
-      if(multi){var out={};rest.forEach(function(x){out[x.key]=1;});cat.respondents.forEach(function(r){if(r.keys.some(function(k){return out[k];})){sum.count+=r.w;sum.raw++;}});}
+      if(multi){var out=K.table();rest.forEach(function(x){out[x.key]=1;});cat.respondents.forEach(function(r){if(r.keys.some(function(k){return out[k];})){sum.count+=r.w;sum.raw++;}});}
       else rest.forEach(function(x){sum.count+=x.count;sum.raw+=x.raw;});
       list=list.filter(function(x){return kept.indexOf(x)>=0;});list.push({key:null,label:(multi?D.tr("anyOtherResponse","Any other response"):D.tr("other","Other"))+" ("+D.localNumber(rest.length)+" "+(multi?D.tr("options","options"):D.tr("categories","categories"))+")",count:sum.count,raw:sum.raw,other:true});
     }
@@ -638,7 +638,7 @@
   /* the height of the key above a chart */
   function keyHeight(sets,wide){var rows=1,used=0;sets.forEach(function(set){var w=width(""+(set.label||""),"400 12.5px")+32;if(used&&used+w>wide){rows++;used=0;}used+=w;});return rows*28+20;}
   var allShares=memo(function(key){   /* shares over all interviews, by answer code */
-    var multi=key.charAt(0)==="m",variable=key.slice(2),cat=D.categorical(variable,DATA,multi),out={};cat.keys.forEach(function(k){if(cat.total>0)out[k]=100*(cat.counts[k]||0)/cat.total;});return out;});
+    var multi=key.charAt(0)==="m",variable=key.slice(2),cat=D.categorical(variable,DATA,multi),out=K.table();cat.keys.forEach(function(k){if(cat.total>0)out[k]=100*(cat.counts[k]||0)/cat.total;});return out;});
   /* the small window at the pointer, in the colours of the page; a bar keeps its colour under the pointer */
   var tips=Chart.defaults.plugins.tooltip;tips.backgroundColor=function(){return K.isDark()?"#eaf1f8":"#0d2137";};tips.titleColor=tips.bodyColor=tips.footerColor=function(){return K.isDark()?"#0d2137":"#ffffff";};
   tips.padding=10;tips.cornerRadius=6;tips.caretSize=5;tips.boxPadding=4;tips.titleFont={size:13,weight:"bold"};tips.bodyFont={size:12.5};

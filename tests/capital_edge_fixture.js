@@ -24,6 +24,8 @@
  *   floor area, with bars 25 wide and a largest value in the millions;
  *   a year with seven values and no labels, and a country with one value, both filters;
  *   shares near 0.01 and rates with one decimal, whose axis steps are 0.0025 and 0.2;
+ *   a filter whose answers are words that also mean something to JavaScript, such as
+ *   "constructor" (Spanish for builder);
  *   dates, some of which cannot be read; losses, so that medians are below zero;
  *   two answers with the same words; four yes/no questions in one grouped card.
  */
@@ -59,7 +61,7 @@ const SECTIONS = [
     ["capacity", "Share of capacity used (%)", null, "numeric"], ["boats", "Boats owned (asked of few)", null, "numeric"]]],
   ["Premises", [["rent", "Monthly rent (asked of firms that rent)", null, "numeric"], ["floor", "Floor area in square metres", null, "numeric"], ...PROBLEMS.map((what, i) => [`problem${i + 1}`, `Is this firm often stopped by problems with ${what}?`, YESNO])]],
   ["Time and place", [["country", "Country", ["Utopia", "Nowhere"]], ["year", "Year of the interview", null, "numeric"], ["rate", "Interest rate", null, "numeric"], ["defects", "Share of products with a defect (0 to 1)", null, "numeric"],
-    ["profit", "Profit or loss last year", null, "numeric"], ["started", "Date the firm began", null, "date"]]],
+    ["profit", "Profit or loss last year", null, "numeric"], ["started", "Date the firm began", null, "date"], ["trade", "Trade of the owner, in the owner's words", ["Not asked"]]]],
 ];
 const option = ([code, label]) => `<div class="option"><div class="option-value"><span>${code}</span></div><div class="option-text"><label>${label}</label></div></div>`;
 const question = ([name, label, options, type]) => `<div class="question-container"><div class="question"><div class="question-title"><span>C</span>${label}</div></div><div class="answer"><div class="question-meta"><div class="type">${type || "single-select"}</div><div class="variable_name">${name}</div></div>
@@ -94,6 +96,7 @@ const firms = FIRMS.flatMap((n, r) => Array.from({ length: n }, () => ({ region:
   firm.country = 1; firm.year = 2016 + (i * 5 + 3) % 7;
   firm.rate = i % 40 === 0 ? [1.2, 1.2, 3, 6][(i / 40) % 4] : (i % 11) / 10; firm.defects = i % 50 === 0 ? 0.3 + i / 1000 : (1 + (i * 7) % 30) / 1000;
   firm.profit = 100 * ((i * 37) % 201 - 120 + 25 * large); firm.started = i % 12 === 0 ? "not known" : i % 12 === 1 ? "" : `20${10 + i % 12}-0${1 + i % 9}-15`;
+  firm.trade = ["constructor", "cocinero", "__proto__", "panadero", "constructor"][(i * 3 + region) % 5];
   firm.w = (0.4 + 2.2 * random()).toFixed(3);
   return firm;
 });
@@ -104,7 +107,7 @@ fs.writeFileSync(path.join(folder, "edge.csv"), [columns.join(","), ...firms.map
 fs.writeFileSync(path.join(folder, "edge.tsv"), Object.entries({
   mode: "build", questionnaire: path.join(folder, "edge.html"), data: path.join(folder, "edge.csv"), output: path.join(folder, "page.html"), status: path.join(folder, "status.tsv"),
   title: "Invented survey with unusual answers", subtitle: "420 invented interviews", variables: SECTIONS.flatMap(s => s[1].map(q => q[0])).filter(v => v !== "licence").join(" "),
-  filters: "region size sector year country", highlights: "sales product sector registered employees licence", histograms: "sales wages loan fines capacity rent floor rate defects profit", discrete: "employees visits age boats year",
+  filters: "region size sector year country trade", highlights: "sales product sector registered employees licence", histograms: "sales wages loan fines capacity rent floor rate defects profit", discrete: "employees visits age boats year",
   vargroups: "Often stopped by problems:: problem1 problem2 problem3 problem4",
   maxpanels: 0, missingcodes: "-99", weight: "w", weighttype: "pweight", usdvars: "sales wages loan", usdrate: 280, currency: "LKR",
   tableby: "region", tablevars: "registered sales employees", tablestats: "share:1|median|median", tabletitle: "Firms by region",
