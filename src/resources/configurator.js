@@ -381,7 +381,7 @@
       parts.push("usdrate("+state.usdRate+")");
       if(state.currency)parts.push("currency("+sq(state.currency)+")");
     }
-    if(state.theme!=="worldbank")parts.push("theme("+state.theme+")");
+    parts.push("theme("+state.theme+")");
     if(state.lang!=="auto")parts.push("uilanguage("+state.lang+")");
     return wrapCmd(head,parts);
   }

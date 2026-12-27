@@ -336,8 +336,12 @@ final class Util {
         return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes);
     }
 
+    /** Footer time stamp, to the second. Instant.now() carries milliseconds on
+     * Java 8 and micro- or nanoseconds on later JVMs, so the unrounded value
+     * printed 3, 6 or 9 decimals depending on which Stata launched the engine. */
     static String utcTimestamp() {
-        return DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC).format(Instant.now());
+        return DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC)
+                .format(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
     }
 
     static String absolute(String filename) {
